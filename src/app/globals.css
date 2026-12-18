@@ -226,3 +226,353 @@ body {
 @media (max-width: 760px) {
   .calculator-surface .core-fields, .calculator-surface .triple-fields { grid-template-columns: 1fr; }
 }
+
+:root {
+  --field-surface: #ffffff;
+  --field-text: #172033;
+  --field-placeholder: #596579;
+  --field-border: #c4ccd8;
+  --field-hover: #f7f8ff;
+  --field-disabled-surface: #edf0f5;
+  --field-disabled-text: #465467;
+  --field-disabled-border: #cbd3df;
+  --field-focus: #3730b8;
+  --focus-shadow: rgba(71, 65, 221, .17);
+  --text-secondary-aa: #4f5b6d;
+  --text-muted-aa: #596579;
+  --accent-text: #4741dd;
+  --status-error: #a12f45;
+  --status-success: #126b4c;
+  --surface-raised: #ffffff;
+  --surface-nested: #f6f8fc;
+  --toggle-track: #778397;
+  --toggle-active: #4741dd;
+  --form-color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --field-surface: #1b273d;
+    --field-text: #f3f6fc;
+    --field-placeholder: #b6c1d1;
+    --field-border: #526078;
+    --field-hover: #223149;
+    --field-disabled-surface: #28354b;
+    --field-disabled-text: #c2cddd;
+    --field-disabled-border: #46546d;
+    --field-focus: #b7b2ff;
+    --focus-shadow: rgba(183, 178, 255, .25);
+    --text-secondary-aa: #c7d1df;
+    --text-muted-aa: #b6c1d1;
+    --accent-text: #b8b2ff;
+    --status-error: #ffa1ad;
+    --status-success: #7ddbb1;
+    --surface-raised: #18243a;
+    --surface-nested: #202d43;
+    --toggle-track: #71819a;
+    --toggle-active: #7169f4;
+    --form-color-scheme: dark;
+  }
+}
+
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+  color: var(--field-text);
+  background-color: var(--field-surface);
+  border-color: var(--field-border);
+  color-scheme: var(--form-color-scheme);
+  caret-color: var(--field-text);
+}
+.field input, .field select, .lead-form input, .lead-form select, .intake-panel textarea,
+.calculator-surface .intake-panel textarea,
+.calculator-surface .field input, .calculator-surface .field select {
+  color: var(--field-text);
+  background-color: var(--field-surface);
+  border-color: var(--field-border);
+  color-scheme: var(--form-color-scheme);
+  caret-color: var(--field-text);
+}
+.calculator-surface .field input:hover, .calculator-surface .field select:hover,
+.intake-panel textarea:hover, .calculator-surface .intake-panel textarea:hover,
+.lead-form input:hover, .lead-form select:hover {
+  color: var(--field-text);
+  background-color: var(--field-hover);
+  border-color: var(--field-border);
+}
+input:not([type="checkbox"]):not([type="radio"])::placeholder,
+textarea::placeholder {
+  color: var(--field-placeholder);
+  opacity: 1;
+}
+select option, select optgroup {
+  color: var(--field-text);
+  background-color: var(--field-surface);
+}
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus,
+input:autofill, textarea:-webkit-autofill, select:-webkit-autofill {
+  -webkit-text-fill-color: var(--field-text);
+  caret-color: var(--field-text);
+  box-shadow: 0 0 0 1000px var(--field-surface) inset;
+}
+input:not([type="checkbox"]):not([type="radio"]):hover, select:hover, textarea:hover {
+  background-color: var(--field-hover);
+  border-color: var(--field-border);
+}
+.intake-panel textarea:focus, .field input:focus, .field select:focus,
+.lead-form input:focus, .lead-form select:focus {
+  border-color: var(--field-focus);
+  outline: 2px solid var(--field-focus);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px var(--focus-shadow);
+}
+:focus-visible { outline-color: var(--field-focus); }
+button:not(:disabled):active, .button:not(:disabled):active { transform: translateY(0); }
+.commitment-toggle input:focus-visible + span {
+  outline: 3px solid var(--field-focus);
+  outline-offset: 3px;
+}
+.commitment-toggle input:disabled + span { background: var(--field-disabled-border); }
+input:disabled, select:disabled, textarea:disabled, button:disabled, .button:disabled {
+  color: var(--field-disabled-text);
+  background-color: var(--field-disabled-surface);
+  border-color: var(--field-disabled-border);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+}
+.calculator-surface .field input:disabled, .calculator-surface .field select:disabled,
+.lead-form input:disabled, .lead-form select:disabled, .intake-panel textarea:disabled,
+.calculator-surface .intake-panel textarea:disabled {
+  color: var(--field-disabled-text);
+  background-color: var(--field-disabled-surface);
+  border-color: var(--field-disabled-border);
+  opacity: 1;
+}
+button:disabled:hover, .button:disabled:hover {
+  color: var(--field-disabled-text);
+  background: var(--field-disabled-surface);
+  border-color: var(--field-disabled-border);
+  transform: none;
+}
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"],
+input:user-invalid, select:user-invalid, textarea:user-invalid {
+  border-color: var(--status-error);
+}
+.form-message.error { color: var(--status-error); }
+.form-message.success { color: var(--status-success); }
+.field, .lead-form label { color: var(--text-secondary-aa); }
+.field small, .lead-form label small { color: var(--text-muted-aa); }
+.text-button, .icon-button { color: var(--text-secondary-aa); }
+.commitment-toggle b { color: var(--text-secondary-aa); }
+.commitment-toggle small { color: var(--text-muted-aa); }
+.commitment-toggle > span { background: var(--toggle-track); }
+.commitment-toggle input:checked + span { background: var(--toggle-active); }
+.hero-note, .steps p, .lever-card p, .faq-list p, .footer p, .footer > span {
+  color: var(--text-secondary-aa);
+}
+.shared-back, .shared-hero p, .shared-lines p, .shared-disclaimer {
+  color: var(--text-secondary-aa);
+}
+.report-title small, .metric-box span, .metric-box i, .card-heading small,
+.bars div, .recommendation p, .provider-strip, .provider-strip p, .provider-strip span,
+.hero-proof li span, .hero-metrics span, .hero-metrics small,
+.line-result-header > div:last-child span, .recommendation-row span, .recommendation-row small,
+.result-reason, .routing-note, .option-head, .option-row, .option-row small,
+.contribution-bars > div > div, .contribution-card > p,
+.lead-form label, .lead-form label small, .lead-placeholder,
+.source-section a span, .shared-metrics span, .shared-lines h2 small,
+.shared-lines article > div:last-child span {
+  color: var(--text-secondary-aa);
+}
+.result-label { color: var(--accent-text); }
+.status-dot { color: var(--status-success); }
+.contribution-bars b, .line-result-header h3, .contribution-card h3,
+.recommendation-row b, .option-row b { color: var(--ink); }
+.shared-metrics span, .shared-lines article > div:last-child span { color: var(--text-muted-aa); }
+.shared-lines article > div:last-child strong { color: var(--status-success); }
+
+@media (prefers-color-scheme: dark) {
+  .calculator-surface .workload-card {
+    color: var(--ink);
+    background: var(--surface-raised);
+    border-color: var(--line);
+  }
+  .calculator-surface .workload-toolbar {
+    color: var(--ink);
+    background: linear-gradient(100deg, #202d43, #202742);
+    border-color: var(--line);
+  }
+  .calculator-surface select option, .calculator-surface select optgroup,
+  .lead-form select option, .lead-form select optgroup {
+    color: var(--field-text);
+    background-color: var(--field-surface);
+  }
+  .surface-status > span:first-child { color: var(--text-secondary-aa); }
+  .brand em, h1 span, .eyebrow, .proof-label, .shared-back:hover, .shared-disclaimer a,
+  .shared-lines article > div:first-child span, .faq-list summary svg,
+  .source-section a svg, .steps li > span, .lever-icon, .nav-links a:hover,
+  .text-link:hover, .text-button:hover, .result-label, .hero-metrics .featured strong {
+    color: var(--accent-text);
+  }
+  .app-hero .trust-row, .provider-strip, .provider-strip p, .hero-proof li span,
+  .report-title small, .metric-box span, .metric-box i, .bars div,
+  .recommendation p, .steps p, .lever-card p, .faq-list p, .footer p, .footer > span,
+  .section-header p, .results-heading p, .lead-section > div > p, .source-section > p,
+  .shared-back, .shared-hero p, .shared-metrics span, .shared-lines p,
+  .shared-lines h2 small, .shared-lines article > div:last-child span, .shared-disclaimer,
+  .text-button, .add-line, .icon-button, .surface-status, .manual-divider,
+  .calculator-surface .workload-kicker, .calculator-surface .workload-identity small,
+  .calculator-surface .field, .calculator-surface .field small,
+  .lead-form label, .lead-form label small, .lead-placeholder, .commitment-toggle small,
+  .hero-metrics span, .hero-metrics small, .line-result-header > div:last-child span,
+  .recommendation-row span, .recommendation-row small, .result-reason, .routing-note,
+  .option-head, .option-row, .option-row small, .contribution-bars > div > div,
+  .contribution-card > p, .source-section a span, .status-dot {
+    color: var(--text-secondary-aa);
+  }
+  .hero-note svg, .shared-disclaimer svg, .metric-box.savings b, .metric-box.savings i,
+  .shared-lines article > div:last-child strong, .line-result-header > div:last-child strong,
+  .recommendation-row .recommended small {
+    color: var(--status-success);
+  }
+  .nav-cta { color: #ffffff; }
+  .button-primary, .button-dark, .calculator-surface .button-soft { color: #ffffff; }
+  .eyebrow { background: #262550; border-color: #494789; }
+  .lever-icon { background: #262550; }
+  .steps li > span { background: #262550; border-color: #494789; }
+  .hero-note { color: var(--text-secondary-aa); }
+  .hero-proof li span, .shared-lines h2 small { color: var(--text-secondary-aa); }
+  .workload-card, .hero-metrics article, .line-result, .contribution-card,
+  .source-section a, .shared-metrics article, .shared-lines article {
+    color: var(--ink);
+    background: var(--surface-raised);
+    border-color: var(--line);
+  }
+  .workload-toolbar {
+    color: var(--ink);
+    background: linear-gradient(100deg, #202d43, #202742);
+    border-color: var(--line);
+  }
+  .workload-identity b, .line-result-header h3, .contribution-card h3,
+  .recommendation-row b, .option-row b, .shared-lines h2, .shared-metrics strong,
+  .hero-metrics strong, .honest-note b {
+    color: var(--ink);
+  }
+  .calculator-surface .intake-panel {
+    background: linear-gradient(105deg, #252744, #202d43);
+    border-color: #49486f;
+  }
+  .calculator-surface .intake-panel b { color: var(--ink); }
+  .calculator-surface .intake-panel p { color: var(--text-secondary-aa); }
+  .calculator-surface .intake-icon { color: #d3d0ff; background: #39365e; }
+  .calculator-surface .icon-button {
+    color: var(--text-secondary-aa);
+    background: var(--field-surface);
+    border-color: var(--field-border);
+  }
+  .calculator-surface .icon-button:hover {
+    color: #ffb3bd;
+    border-color: #86505f;
+    background: #3a2634;
+  }
+  .calculator-surface .add-line {
+    color: var(--accent-text);
+    background: #252744;
+    border-color: #7772d4;
+  }
+  .calculator-surface .add-line:hover { color: #d2ceff; background: #302f58; }
+  .calculator-surface .commitment-toggle b { color: var(--ink); }
+  .calculator-surface .commitment-toggle > span { background: var(--toggle-track); }
+  .recommendation-row > div, .option-head, .option-table,
+  .recommendation-row .recommended, .honest-note, .routing-note {
+    color: var(--text-secondary-aa);
+    background: var(--surface-nested);
+    border-color: var(--line);
+  }
+  .recommendation-row span, .recommendation-row small, .result-reason, .routing-note,
+  .option-row, .option-row small, .contribution-bars > div > div, .contribution-card > p,
+  .honest-note { color: var(--text-secondary-aa); }
+  .recommendation-row .recommended small { color: var(--status-success); }
+  .option-head { color: var(--text-muted-aa); }
+  .option-row { border-color: var(--line); }
+  .faq-list, .faq-list details, .lead-section, .source-section, .results-section { border-color: var(--line); }
+  .faq-list summary { color: var(--ink); }
+  .inferred { color: #d6c1f3; background: #3a2f4d; }
+  .shared-lines article > div:last-child strong { color: var(--status-success); }
+  .metric-box.savings b, .metric-box.savings i, .shared-metrics article:last-child strong {
+    color: var(--status-success);
+  }
+}
+
+.calculator-surface .workload-toolbar {
+  color: var(--ink);
+  background: linear-gradient(110deg, #f1f0ff 0%, #fafbff 62%, #f3faf7 100%);
+  border-bottom-color: var(--field-border);
+  opacity: 1;
+}
+.calculator-surface .workload-toolbar .workload-number {
+  color: #514bdd;
+  background: #eeedff;
+  border-color: #d9d8ff;
+  opacity: 1;
+}
+.calculator-surface .workload-toolbar .workload-kicker {
+  color: var(--text-secondary-aa);
+  font-size: 10px;
+  font-weight: 850;
+  opacity: 1;
+}
+.calculator-surface .workload-toolbar .workload-identity b {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: -.025em;
+  opacity: 1;
+}
+.calculator-surface .workload-toolbar .workload-identity small {
+  color: var(--text-muted-aa);
+  font-size: 11px;
+  font-weight: 650;
+  opacity: 1;
+}
+.calculator-surface .workload-toolbar .icon-button {
+  color: var(--text-secondary-aa);
+  background: var(--surface-raised);
+  border-color: var(--field-border);
+  opacity: 1;
+}
+.calculator-surface .workload-toolbar .icon-button:hover {
+  color: var(--status-error);
+  background: var(--surface-nested);
+  border-color: var(--status-error);
+}
+.calculator-surface .workload-toolbar .icon-button:disabled {
+  color: var(--field-disabled-text);
+  background: var(--field-disabled-surface);
+  border-color: var(--field-disabled-border);
+  opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  .calculator-surface .workload-toolbar {
+    background: linear-gradient(110deg, #302d57 0%, #202a42 62%, #1d343a 100%);
+    border-bottom-color: #46516b;
+  }
+  .calculator-surface .workload-toolbar .workload-number {
+    color: #ddd9ff;
+    background: #3d396c;
+    border-color: #736eb0;
+  }
+  .calculator-surface .workload-toolbar .workload-kicker { color: #d3daea; }
+  .calculator-surface .workload-toolbar .workload-identity b { color: #f3f6fc; }
+  .calculator-surface .workload-toolbar .workload-identity small { color: #c2cede; }
+  .calculator-surface .workload-toolbar .icon-button {
+    color: #e0e7f2;
+    background: #29364e;
+    border-color: #596783;
+  }
+  .calculator-surface .workload-toolbar .icon-button:hover {
+    color: #ffb3bd;
+    background: #3a2634;
+    border-color: #a45e70;
+  }
+}
