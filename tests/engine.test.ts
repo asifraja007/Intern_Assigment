@@ -51,4 +51,12 @@ describe('cost engine foundation', () => {
     expect(lineSchema.safeParse({ ...line, input: -1 }).success).toBe(false)
     expect(lineSchema.safeParse({ ...line, requests: -1 }).success).toBe(false)
   })
+
+  it('keeps routing as an alternative rather than adding it to selected savings', () => {
+    const report = analyse([{ ...line, quality: 'Good enough is fine' }])
+    const row = report.rows[0]
+    expect(row.routing?.saved ?? 0).toBeGreaterThanOrEqual(0)
+    const contributions = Object.values(report.contributions).reduce((sum, value) => sum + value, 0)
+    expect(contributions).toBeCloseTo(report.saved)
+  })
 })

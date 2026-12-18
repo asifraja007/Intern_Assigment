@@ -1,10 +1,10 @@
 'use client'
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, Clipboard, LoaderCircle, Minus, Plus, RotateCcw, Sparkles, WandSparkles } from 'lucide-react'
 import { analyse, tiers, type Report } from '@/lib/engine'
 import { type Workload, quality } from '@/lib/engine/workload'
-import { formatNumber, formatUsd } from '@/lib/format'
+import { count as formatNumber, money as formatUsd } from '@/lib/format'
 import { models, providers } from '@/lib/pricing'
 import { tasks } from '@/lib/pricing/types'
 import type { IntakeResult } from '@/lib/intake'
@@ -89,7 +89,7 @@ function Results({ report, lines, onSave, saveState }: { report: Report; lines: 
 }
 
 export default function Calculator() {
-  const [lines, setLines] = useState<EditableLine[]>([sampleLine])
+  const [lines, setLines] = useState<EditableLine[]>([sampleLine()])
   const [inferred, setInferred] = useState<Inferred>({})
   const [description, setDescription] = useState('')
   const [intakeState, setIntakeState] = useState<{ loading: boolean; message?: string }>({ loading: false })
@@ -97,17 +97,23 @@ export default function Calculator() {
   const [saveState, setSaveState] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; message?: string }>({ state: 'idle' })
   const [reportId, setReportId] = useState<string | null>(null)
   const [leadState, setLeadState] = useState<string | null>(null)
+  const storageReady = useRef(false)
 
   useEffect(() => {
+    let frame = 0
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY)
-      if (saved) setLines(JSON.parse(saved) as EditableLine[])
-    } catch { /* A corrupt draft should never prevent manual use. */ }
+      frame = window.requestAnimationFrame(() => {
+        if (saved) setLines(JSON.parse(saved) as EditableLine[])
+        storageReady.current = true
+      })
+    } catch { storageReady.current = true /* A corrupt draft should never prevent manual use. */ }
+    return () => window.cancelAnimationFrame(frame)
   }, [])
-  useEffect(() => { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines)) }, [lines])
+  useEffect(() => { if (storageReady.current) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines)) }, [lines])
 
   const report = useMemo(() => {
-    try { return analyse(lines, commitment) } catch { return null }
+    try { return analyse(lines.map(({ key: _key, ...line }) => line), commitment) } catch { return null }
   }, [lines, commitment])
 
   const updateLine = (key: string, change: Partial<EditableLine>) => setLines((current) => current.map((line) => line.key === key ? { ...line, ...change } : line))
@@ -128,7 +134,8 @@ export default function Calculator() {
     if (!report) return
     setSaveState({ state: 'saving' })
     try {
-      const response = await fetch('/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines, commitment }) })
+      const payload = lines.map(({ key: _key, ...line }) => line)
+      const response = await fetch('/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines: payload, commitment }) })
       const data = await response.json() as { id?: string; url?: string; error?: string }
       if (!response.ok || !data.id || !data.url) throw new Error(data.error ?? 'Could not save the report.')
       setReportId(data.id)

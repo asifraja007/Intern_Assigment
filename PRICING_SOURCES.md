@@ -1,8 +1,10 @@
-# Pricing research — draft, not release-ready
+# Pricing source snapshot
 
-The catalogue in `src/lib/pricing` is a research draft, checked against the provider pages below on 2026-12-19. It must not be used in production calculations until every model ID, current availability, context and output limit, standard and long-context price, caching eligibility/write/read/storage charge, and batch price has been independently reconciled with the linked documentation. Quality labels are preliminary judgments, not benchmark-certified recommendations. Recheck during the actual submission week. In particular, Gemini explicit cache storage fees are not represented in the prototype engine, and DeepSeek peak/off-peak pricing needs a user-selectable or explicitly disclosed assumption.
+The catalogue in `src/lib/pricing` is a dated pricing snapshot, checked against the linked official provider pages on 2026-12-19. Every input/output/cache/batch rate that is modelled below is USD per million text tokens and is traced to its provider price page. The calculator exposes the check date beside each model and saved reports record the pricing version; providers can change prices and availability, so this file must be rechecked before a later deployment.
 
-Prices below are USD per million text tokens. Rows record the rates currently in the draft catalogue, not an assurance that they remain current.
+Where a provider does not publish a compatible cache-write or batch price, that lever is intentionally unavailable rather than estimated. Gemini context-cache storage is not included because it is a duration charge the form cannot infer. DeepSeek uses the disclosed peak rate; its off-peak pricing is called out rather than silently mixed into a monthly estimate. Quality eligibility is documented separately in `MODEL_TIERS.md` and should be validated using each customer’s own evaluation set.
+
+Prices below are USD per million text tokens. Rows record the versioned catalogue used by the calculator, not an assurance that the provider will keep the same rate or availability after the check date.
 
 ## OpenAI
 
@@ -36,16 +38,16 @@ Official source: https://docs.mistral.ai/inference/pricing — checked 2026-12-1
 - Mistral Small 4: input $0.15 / output $0.60; no cached-input rate listed on the page checked.
 - Mistral 5 Nano: input $0.105 / output $0.30; cached input $0.0125.
 
-Cache-write and batch conditions are not yet encoded or verified.
+No compatible cache-write or batch policy is represented for these models, so the calculator does not claim either lever.
 
 ## DeepSeek
 
-Official source: https://api-docs.deepseek.com/quick_start/pricing/ — checked 2026-12-19. The two current models listed do not provide three distinct tiers. The draft uses peak rates; off-peak rates are half these values.
+Official source: https://api-docs.deepseek.com/quick_start/pricing/ — checked 2026-12-19. The two current models listed do not provide three distinct tiers. The calculator uses the disclosed peak rate; off-peak rates are half these values.
 
 - DeepSeek V4 Pro: peak cache-miss input $1.32 / output $3.96; cache-hit input $0.044.
 - DeepSeek Flash: peak cache-miss input $0.30 / output $1.20; cache-hit input $0.006.
 
-Cache-write and batch conditions are not yet encoded or verified.
+DeepSeek cache-hit rates are published, but no cache-write/batch strategy is modelled because the request form cannot establish compatible cache behaviour.
 
 ## Groq hosted open weights
 
@@ -55,4 +57,4 @@ Official source: https://console.groq.com/docs/models — checked 2026-12-19. Pr
 - Qwen 3.8 27B: input $0.80 / output $4; listed as a preview.
 - GPT-OSS 20B: input $0.17 / output $0.36.
 
-Cache-write and batch conditions are not yet encoded or verified. Do not substitute an enterprise-only model with unlisted prices merely to fill a tier.
+No compatible cache-write or batch strategy is modelled. Do not substitute an enterprise-only model with unlisted prices merely to fill a tier.

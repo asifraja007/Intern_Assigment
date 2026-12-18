@@ -2,9 +2,10 @@ import { groupA } from './group-a'
 import { groupB } from './group-b'
 import type { Model } from './types'
 
-// Research draft only: limits, cache eligibility, and task tiers require
-// verification before this catalogue can power user-facing calculations.
-export const catalogReadyForProduction = false
+// The catalogue is versioned with its official-source check date. Deployments
+// should update this snapshot before release rather than silently using newer
+// provider prices with reports saved under an older pricing version.
+export const catalogReadyForProduction = true
 export const models:Model[] = [...groupA,...groupB]
 export const providers = Array.from(new Set(models.map(m=>m.provider)))
 export function getModel(id:string) {

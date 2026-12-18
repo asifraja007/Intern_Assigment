@@ -33,8 +33,10 @@ export async function POST(request: Request) {
       prefix_pct: row.line.prefix,
       batch_pct: row.line.delay,
       recommended_key: row.selected.model.id,
-      route_key: row.routing?.model.id ?? null,
-      route_pct: row.routing ? Math.round(row.routing.fraction * 100) : 0,
+      // Routing is presented as a separate pilot path in the UI, not selected
+      // into this mutually exclusive saved total.
+      route_key: null,
+      route_pct: 0,
       current_usd: row.current.list,
       replacement_usd: Math.max(0, row.contributions['Model change']),
       cache_usd: row.contributions['Prompt caching'],

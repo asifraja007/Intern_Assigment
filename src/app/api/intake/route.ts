@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { intakeJsonSchema, intakeSystemPrompt, validateIntake } from '@/lib/intake'
-import { clientIp, reserveMemoryBudget, takeMemoryRateLimit } from '@/lib/server/rate-limit'
+import { clientIp, hashIp, reserveMemoryBudget, takeMemoryRateLimit } from '@/lib/server/rate-limit'
 import { supabaseConfig, supabaseRequest } from '@/lib/server/supabase'
 
 const requestSchema = z.strictObject({ description: z.string().trim().min(20).max(5_000) })
@@ -9,13 +9,14 @@ const MAX_ATTEMPT_MICROUSD = 25_000
 
 async function reserveAttempt(request: Request, attemptId: string) {
   const ip = clientIp(request)
-  if (!takeMemoryRateLimit(`intake:${ip}`, 5, 60 * 60 * 1_000)) return false
+  const config = supabaseConfig()
+  if (!config && process.env.NODE_ENV === 'production') return false
+  if (!config && !takeMemoryRateLimit(`intake:${ip}`, 5, 60 * 60 * 1_000)) return false
 
   // The SQL RPC serializes the daily budget for deployed instances. Local
   // development deliberately uses the same $5 ceiling in memory.
-  if (supabaseConfig()) {
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip))
-    const ipHash = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  if (config) {
+    const ipHash = await hashIp(ip)
     const response = await supabaseRequest('/rest/v1/rpc/reserve_ai_attempt', {
       method: 'POST',
       body: JSON.stringify({ p_ip_hash: ipHash, p_attempt_id: attemptId, p_max_microusd: MAX_ATTEMPT_MICROUSD }),

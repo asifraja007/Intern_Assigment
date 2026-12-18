@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { clientIp, takeMemoryRateLimit } from '@/lib/server/rate-limit'
-import { supabaseRequest } from '@/lib/server/supabase'
+import { clientIp, hashIp, takeMemoryRateLimit } from '@/lib/server/rate-limit'
+import { supabaseConfig, supabaseRequest } from '@/lib/server/supabase'
 
 const leadSchema = z.strictObject({
   reportId: z.string().uuid(),
@@ -13,7 +13,19 @@ const leadSchema = z.strictObject({
 
 export async function POST(request: Request) {
   try {
-    if (!takeMemoryRateLimit(`lead:${clientIp(request)}`, 5, 60 * 60 * 1_000)) {
+    const config = supabaseConfig()
+    const ip = clientIp(request)
+    let allowed: boolean
+    if (config) {
+      const limitResponse = await supabaseRequest('/rest/v1/rpc/take_rate_limit', {
+        method: 'POST',
+        body: JSON.stringify({ p_scope: 'lead', p_ip_hash: await hashIp(ip) }),
+      })
+      allowed = await limitResponse.json() as boolean
+    } else {
+      allowed = process.env.NODE_ENV !== 'production' && takeMemoryRateLimit(`lead:${ip}`, 5, 60 * 60 * 1_000)
+    }
+    if (!allowed) {
       return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 })
     }
     const lead = leadSchema.parse(await request.json())
