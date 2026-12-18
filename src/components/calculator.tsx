@@ -1,0 +1,162 @@
+'use client'
+
+import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { ArrowRight, Check, ChevronDown, Clipboard, LoaderCircle, Minus, Plus, RotateCcw, Sparkles, WandSparkles } from 'lucide-react'
+import { analyse, tiers, type Report } from '@/lib/engine'
+import { type Workload, quality } from '@/lib/engine/workload'
+import { formatNumber, formatUsd } from '@/lib/format'
+import { models, providers } from '@/lib/pricing'
+import { tasks } from '@/lib/pricing/types'
+import type { IntakeResult } from '@/lib/intake'
+
+type EditableLine = Workload & { key: string }
+type FieldName = Exclude<keyof EditableLine, 'key'>
+type Inferred = Record<string, string[]>
+
+const STORAGE_KEY = 'tokentrim-workloads-v1'
+const sampleLine = (): EditableLine => ({
+  key: crypto.randomUUID(),
+  name: 'Support ticket triage',
+  model: 'anthropic:claude-sonnet-5-5',
+  requests: 40_000,
+  input: 1_600,
+  output: 180,
+  task: 'Classification & extraction',
+  quality: 'Good enough is fine',
+  prefix: 55,
+  delay: 35,
+})
+const blankLine = (): EditableLine => ({ ...sampleLine(), name: 'New workload', requests: 1_000, input: 500, output: 100, prefix: 0, delay: 0 })
+
+function ModelOptions() {
+  return <>{providers.map((provider) => (
+    <optgroup key={provider} label={provider}>
+      {models.filter((model) => model.provider === provider).map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+    </optgroup>
+  ))}</>
+}
+
+function NumberField({ label, value, onChange, note }: { label: string; value: number; onChange: (value: number) => void; note?: string }) {
+  return <label className="field number-field"><span>{label}</span><input inputMode="numeric" type="number" min="0" value={value} onChange={(event) => onChange(Math.max(0, Number(event.target.value)))} />{note && <small>{note}</small>}</label>
+}
+
+function WorkloadEditor({ line, index, inferred, onChange, onRemove }: { line: EditableLine; index: number; inferred?: string[]; onChange: (change: Partial<EditableLine>) => void; onRemove: () => void }) {
+  const inferredField = (name: string) => inferred?.includes(name) ? <em className="inferred">Inferred</em> : null
+  return <fieldset className="workload-card">
+    <legend>Workload {index + 1}</legend>
+    <div className="workload-toolbar"><span>{line.name || 'Untitled workload'}</span><button className="icon-button" type="button" aria-label={`Remove workload ${index + 1}`} onClick={onRemove}><Minus size={16} /></button></div>
+    <div className="field-grid">
+      <label className="field wide"><span>Name {inferredField('name')}</span><input value={line.name} maxLength={70} onChange={(event) => onChange({ name: event.target.value })} /></label>
+      <label className="field"><span>Current model {inferredField('model')}</span><select value={line.model} onChange={(event) => onChange({ model: event.target.value })}><ModelOptions /></select><ChevronDown aria-hidden="true" size={15} /></label>
+      <NumberField label="Requests / month" value={line.requests} onChange={(requests) => onChange({ requests })} />
+      <NumberField label="Input tokens / request" value={line.input} onChange={(input) => onChange({ input })} />
+      <NumberField label="Output tokens / request" value={line.output} onChange={(output) => onChange({ output })} />
+      <label className="field"><span>Task type {inferredField('task')}</span><select value={line.task} onChange={(event) => onChange({ task: event.target.value as Workload['task'] })}>{tasks.map((task) => <option key={task}>{task}</option>)}</select><ChevronDown aria-hidden="true" size={15} /></label>
+      <label className="field"><span>Quality bar {inferredField('quality')}</span><select value={line.quality} onChange={(event) => onChange({ quality: event.target.value as Workload['quality'] })}>{quality.map((value) => <option key={value}>{value}</option>)}</select><ChevronDown aria-hidden="true" size={15} /></label>
+      <NumberField label="Repeated input prefix" value={line.prefix} note="Percent" onChange={(prefix) => onChange({ prefix: Math.min(100, prefix) })} />
+      <NumberField label="Can wait up to 24h" value={line.delay} note="Percent" onChange={(delay) => onChange({ delay: Math.min(100, delay) })} />
+    </div>
+  </fieldset>
+}
+
+function Results({ report, lines, onSave, saveState }: { report: Report; lines: EditableLine[]; onSave: () => void; saveState: { state: 'idle' | 'saving' | 'saved' | 'error'; message?: string } }) {
+  const barMax = Math.max(...Object.values(report.contributions), 1)
+  const lowSavings = report.saved < 50
+  return <section id="results" className="results-section" aria-labelledby="results-heading">
+    <div className="results-heading"><div><span className="eyebrow"><Sparkles size={13} /> Deterministic estimate</span><h2 id="results-heading">A cost plan you can explain.</h2><p>Prices are list estimates. Each saving is an exclusive path, so the chart always reconciles to the total.</p></div><button className="button button-dark" type="button" onClick={onSave} disabled={saveState.state === 'saving'}>{saveState.state === 'saving' ? <LoaderCircle className="spin" size={16} /> : <Clipboard size={16} />}{saveState.state === 'saving' ? 'Saving…' : 'Save shareable report'}</button></div>
+    {saveState.state === 'error' && <p className="form-message error" role="alert">{saveState.message}</p>}
+    {saveState.state === 'saved' && <p className="form-message success"><Check size={16} /> {saveState.message}</p>}
+    <div className="hero-metrics">
+      <article><span>Current monthly</span><strong>{formatUsd(report.current)}</strong><small>Published list prices</small></article>
+      <article className="featured"><span>Optimised monthly</span><strong>{formatUsd(report.optimal)}</strong><small>{formatNumber(report.percent)}% lower estimate</small></article>
+      <article><span>Potential annual savings</span><strong>{formatUsd(report.annual)}</strong><small>{formatUsd(report.saved)} / month</small></article>
+    </div>
+    {report.saved > 1_000 && <aside className="callout"><div><b>More than {formatUsd(report.saved)} a month is on the table.</b><span>Meterline can validate model routing and committed capacity with your real traffic.</span></div><a href="#lead">Talk to Meterline <ArrowRight size={15} /></a></aside>}
+    {lowSavings && <aside className="honest-note"><b>Your stack already looks close to efficient.</b> The estimate finds less than $50/month in defensible savings. Save it and opt into price-drop alerts instead of forcing a model change.</aside>}
+    <div className="result-layout">
+      <div className="line-results">
+        {report.rows.map((row, index) => <article className="line-result" key={lines[index].key}>
+          <div className="line-result-header"><div><span className="result-label">{row.line.task}</span><h3>{row.line.name}</h3></div><div><span>Monthly saving</span><strong>{formatUsd(row.saved)}</strong></div></div>
+          <div className="recommendation-row"><div><span>Today</span><b>{row.current.model.name}</b><small>{formatUsd(row.current.list)}</small></div><ArrowRight size={18} aria-hidden="true" /><div className="recommended"><span>Recommended</span><b>{row.selected.model.name}</b><small>{formatUsd(row.selected.cost)}</small></div></div>
+          <p className="result-reason">{row.selected.model.id === row.current.model.id ? 'Keep the current model; the selected pricing lever is the largest compatible reduction.' : `Meets the ${tiers[row.selected.tier]} bar for this task at a lower estimated cost.`}</p>
+          <div className="option-table" role="table" aria-label={`Top alternatives for ${row.line.name}`}><div className="option-head" role="row"><span>Model option</span><span>Tier</span><span>List cost</span><span>Trade-off</span></div>{row.options.map((option) => <div className="option-row" role="row" key={option.model.id}><b>{option.model.name}</b><span>{tiers[option.tier]}</span><span>{formatUsd(option.list)}</span><small>{option.model.note}</small></div>)}</div>
+          {row.routing && <p className="routing-note">Routing pilot: send {Math.round(row.routing.fraction * 100)}% of easier requests ({formatNumber(row.routing.count)}/month) to {row.routing.model.name}; estimated alternative saving {formatUsd(row.routing.saved)}/month. This is shown separately and is not added to the total.</p>}
+        </article>)}
+      </div>
+      <aside className="contribution-card"><div><span className="result-label">Savings contribution</span><h3>One path, reconciled</h3></div><div className="contribution-bars">{Object.entries(report.contributions).filter(([, amount]) => amount > 0).map(([name, amount]) => <div key={name}><div><span>{name}</span><b>{formatUsd(amount)}</b></div><i><em style={{ width: `${amount / barMax * 100}%` }} /></i></div>)}{report.saved === 0 && <p>No cheaper eligible configuration was found for these assumptions.</p>}</div><p>Model change, cache, batch, or commitment apply against the same list price. TokenTrim takes only the best compatible route.</p></aside>
+    </div>
+  </section>
+}
+
+export default function Calculator() {
+  const [lines, setLines] = useState<EditableLine[]>([sampleLine])
+  const [inferred, setInferred] = useState<Inferred>({})
+  const [description, setDescription] = useState('')
+  const [intakeState, setIntakeState] = useState<{ loading: boolean; message?: string }>({ loading: false })
+  const [commitment, setCommitment] = useState(false)
+  const [saveState, setSaveState] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; message?: string }>({ state: 'idle' })
+  const [reportId, setReportId] = useState<string | null>(null)
+  const [leadState, setLeadState] = useState<string | null>(null)
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY)
+      if (saved) setLines(JSON.parse(saved) as EditableLine[])
+    } catch { /* A corrupt draft should never prevent manual use. */ }
+  }, [])
+  useEffect(() => { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines)) }, [lines])
+
+  const report = useMemo(() => {
+    try { return analyse(lines, commitment) } catch { return null }
+  }, [lines, commitment])
+
+  const updateLine = (key: string, change: Partial<EditableLine>) => setLines((current) => current.map((line) => line.key === key ? { ...line, ...change } : line))
+  const reset = () => { setLines([sampleLine()]); setInferred({}); setCommitment(false); setSaveState({ state: 'idle' }); window.localStorage.removeItem(STORAGE_KEY) }
+  const extract = async (event: FormEvent) => {
+    event.preventDefault(); setIntakeState({ loading: true })
+    try {
+      const response = await fetch('/api/intake', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ description }) })
+      const data = await response.json() as IntakeResult & { error?: string }
+      if (!response.ok || data.error) throw new Error(data.error ?? 'AI intake could not complete.')
+      const extracted = data.lines.map((line) => ({ ...line, key: crypto.randomUUID() }))
+      setLines(extracted)
+      setInferred(Object.fromEntries(extracted.map((line) => [line.key, line.inferred])))
+      setIntakeState({ loading: false, message: 'Draft extracted. Review the fields marked “Inferred” before using this estimate.' })
+    } catch (error) { setIntakeState({ loading: false, message: error instanceof Error ? error.message : 'AI intake could not complete. Use the manual form.' }) }
+  }
+  const saveReport = async () => {
+    if (!report) return
+    setSaveState({ state: 'saving' })
+    try {
+      const response = await fetch('/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines, commitment }) })
+      const data = await response.json() as { id?: string; url?: string; error?: string }
+      if (!response.ok || !data.id || !data.url) throw new Error(data.error ?? 'Could not save the report.')
+      setReportId(data.id)
+      setSaveState({ state: 'saved', message: `Saved. Your public report is ready at ${data.url}.` })
+    } catch (error) { setSaveState({ state: 'error', message: error instanceof Error ? error.message : 'Could not save the report.' }) }
+  }
+  const submitLead = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!reportId) return
+    const form = new FormData(event.currentTarget)
+    const response = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportId, email: form.get('email'), company: form.get('company') || undefined, jobRole: form.get('jobRole') || undefined, spendBand: form.get('spendBand') || undefined }) })
+    const data = await response.json() as { error?: string }
+    setLeadState(response.ok ? 'Your report link is on its way.' : data.error ?? 'We could not save your email.')
+  }
+
+  return <main>
+    <nav className="topbar" aria-label="Main navigation"><a className="brand" href="#top"><span className="brand-mark"><span /></span><span>TokenTrim <em>AI</em></span></a><div className="nav-links"><a href="#calculator">Calculator</a><a href="#sources">Sources</a><a href="#faq">FAQ</a></div><a className="nav-cta" href="#calculator">Calculate savings <ArrowRight size={15} /></a></nav>
+    <section className="app-hero" id="top"><div><span className="eyebrow"><Sparkles size={13} /> LLM cost intelligence</span><h1>Spend less on AI.<br /><span>Keep what works.</span></h1><p>Compare real token-price levers before you switch a model. No account needed to see the estimate.</p><a className="button button-primary" href="#calculator">Analyse my workload <ArrowRight size={17} /></a><div className="trust-row"><Check size={15} /> Deterministic math <Check size={15} /> Transparent assumptions <Check size={15} /> No email before results</div></div><div className="hero-proof"><span className="proof-label">HOW IT WORKS</span><ol><li><b>Describe your stack</b><span>Manually, or in plain English.</span></li><li><b>Check the assumptions</b><span>Edit every token and quality estimate.</span></li><li><b>Share a defensible plan</b><span>Compare exclusive savings paths.</span></li></ol><div className="proof-stat"><span>Illustrative annual opportunity</span><b>$17,200</b><em>Using prices, not promises</em></div></div></section>
+    <section className="provider-strip" aria-label="Supported providers"><p>Models from</p><div>{providers.map((provider) => <span key={provider}>{provider}</span>)}</div></section>
+    <section className="calculator-section" id="calculator" aria-labelledby="calculator-heading"><div className="section-header"><div><span className="eyebrow">01 — DEFINE THE WORKLOAD</span><h2 id="calculator-heading">Start with the numbers you know.</h2><p>Use the form for precise control, or turn a plain-English description into an editable draft. Fields marked Inferred are never final until you review them.</p></div><button className="text-button" type="button" onClick={reset}><RotateCcw size={15} /> Reset sample</button></div>
+      <form className="intake-panel" onSubmit={extract}><div><span className="intake-icon"><WandSparkles size={18} /></span><div><b>Describe your workload</b><p>Optional AI-assisted intake. It never calculates money.</p></div></div><textarea value={description} maxLength={5_000} onChange={(event) => setDescription(event.target.value)} placeholder="We run 40k support conversations a month, have a long repeated system prompt, and batch ticket tagging overnight." /><button className="button button-soft" type="submit" disabled={intakeState.loading || description.trim().length < 20}>{intakeState.loading ? <LoaderCircle className="spin" size={16} /> : <WandSparkles size={16} />}{intakeState.loading ? 'Extracting…' : 'Extract draft'}</button>{intakeState.message && <p className={intakeState.message.startsWith('Draft') ? 'form-message success' : 'form-message error'} role="status">{intakeState.message}</p>}</form>
+      <div className="workloads">{lines.map((line, index) => <WorkloadEditor key={line.key} line={line} index={index} inferred={inferred[line.key]} onChange={(change) => updateLine(line.key, change)} onRemove={() => setLines((current) => current.length === 1 ? current : current.filter((entry) => entry.key !== line.key))} />)}</div>
+      <div className="calculator-actions"><button className="add-line" type="button" onClick={() => setLines((current) => [...current, blankLine()])}><Plus size={16} /> Add workload line</button><label className="commitment-toggle"><input type="checkbox" checked={commitment} onChange={(event) => setCommitment(event.target.checked)} /><span /><div><b>Model Meterline capacity</b><small>Show a fictional, mutually exclusive 20% list-price commitment option.</small></div></label></div>
+    </section>
+    {report ? <Results report={report} lines={lines} onSave={saveReport} saveState={saveState} /> : <p className="form-message error">Check the model and token limits in each workload line to calculate a result.</p>}
+    <section className="lead-section" id="lead"><div><span className="eyebrow">SAVE OR SHARE</span><h2>Keep this decision close.</h2><p>Saving a report is optional. Public reports exclude your email, company, and workload names.</p></div>{reportId ? <form onSubmit={submitLead} className="lead-form"><label>Email<input name="email" type="email" required placeholder="you@company.com" /></label><label>Company <small>optional</small><input name="company" maxLength={120} /></label><label>Role <small>optional</small><input name="jobRole" maxLength={100} /></label><label>Monthly spend <small>optional</small><select name="spendBand"><option value="">Select a range</option><option>Under $50</option><option>$50–$500</option><option>$500–$2k</option><option>$2k–$10k</option><option>$10k+</option></select></label><button className="button button-primary">Email my report <ArrowRight size={16} /></button>{leadState && <p className="form-message success">{leadState}</p>}</form> : <div className="lead-placeholder"><Clipboard size={21} /><p>Save the calculation above to create a private email form and a shareable public report.</p></div>}</section>
+    <section className="source-section" id="sources"><span className="eyebrow">PRICE DISCLOSURE</span><h2>Useful only when the assumptions are visible.</h2><p>Every model entry links to a provider source and records the date it was checked. Caching estimates exclude provider-specific storage charges where those cannot be derived from a request.</p><div>{models.map((model) => <a key={model.id} href={model.source} target="_blank" rel="noreferrer"><b>{model.name}</b><span>{model.provider} · checked {model.checked}</span><ArrowRight size={14} /></a>)}</div></section>
+    <section className="faq-section" id="faq"><div><span className="eyebrow">FAQ</span><h2>Good decisions need clear limits.</h2></div><div className="faq-list"><details><summary>Is my data stored?<Plus size={17} /></summary><p>Not while you calculate. Storage begins only after you explicitly save a report; the public view strips personal details and workload names.</p></details><details><summary>How accurate is this?<Plus size={17} /></summary><p>It applies listed input and output token rates plus documented assumptions. It is an estimate, not a substitute for evals on your own production traffic.</p></details><details><summary>Can I use several workloads?<Plus size={17} /></summary><p>Yes. Add separate lines for chat, extraction, batch summaries, RAG, code, or agent workflows; each has its own token and quality assumptions.</p></details><details><summary>Why are some levers not added together?<Plus size={17} /></summary><p>Cache, batch, and commitment savings can all touch the same list-price tokens. TokenTrim selects the best compatible route so it does not promise the same dollar twice.</p></details><details><summary>What is Meterline capacity?<Plus size={17} /></summary><p>It is a clearly fictional 20% committed-capacity scenario included for this assignment, not a real offer or contractual quote.</p></details></div></section>
+    <footer className="footer"><a className="brand" href="#top"><span className="brand-mark"><span /></span><span>TokenTrim <em>AI</em></span></a><p>LLM cost decisions, made legible.</p><small>Meterline is fictional. Prices must be rechecked before production use.</small></footer>
+  </main>
+}
