@@ -1,36 +1,49 @@
-# Architecture (working draft)
+# Architecture
 
-TokenTrim is an early foundation, not yet an end-to-end application. The diagram describes the intended system; only the landing page, a draft model catalogue, deterministic engine prototypes, and an unexecuted database migration currently exist.
+TokenTrim uses Next.js App Router and TypeScript so the interactive browser calculator and the security-sensitive server routes stay in one typed project. The calculator is local-first: a visitor can complete its core value loop without an account, remote provider key, or database. Supabase and Resend are optional deployment integrations, configured only in server environment variables.
 
 ```mermaid
 flowchart LR
-  User[Visitor] --> Form[Manual workload form]
-  User --> Intake[Optional plain-English intake]
-  Intake --> API[Intake route: validate, limit, reserve budget]
-  API --> LLM[LLM provider: structured output]
-  LLM --> Review[Editable review]
-  Review --> Form
-  Form --> Engine[Deterministic cost engine]
-  Catalog[Versioned prices and quality evidence] --> Engine
-  Engine --> Results[Results without email or login]
-  Results -->|Optional save| ReportAPI[Report route]
-  ReportAPI --> DB[(Supabase Postgres)]
-  Results -->|Optional email| LeadAPI[Lead route]
-  LeadAPI --> DB
-  LeadAPI --> Mail[Transactional email provider]
-  DB --> Public[Public snapshot and OG image]
+  V[Visitor] --> M[Manual workload editor]
+  V --> D[Plain-English description]
+  D --> I[/api/intake]
+  I --> G[IP limit + daily budget reservation]
+  G --> L[LLM structured output]
+  L --> Z[Strict JSON + workload schema]
+  Z --> M
+  M --> P[Browser localStorage]
+  M --> E[Deterministic TypeScript engine]
+  C[Versioned catalogue and tier evidence] --> E
+  E --> R[Results dashboard]
+  R --> S[/api/reports]
+  S --> DB[(Supabase)]
+  R --> LE[/api/leads]
+  LE --> DB
+  LE --> EM[Resend]
+  DB --> U[/report/:id]
+  U --> OG[Dynamic Open Graph image]
 ```
 
-## Design and data flow
+## Data flow
 
-Next.js and TypeScript keep the UI and server routes in one understandable project; React supports the interactive form, and PostgreSQL can perform atomic budget reservations. Local CSS and fonts keep the initial page lightweight. AI is restricted to parsing: validate a description, reserve its maximum possible cost in durable storage, call the provider with bounded input/output and a timeout, validate the JSON, and ask the visitor to review it before calculation. If any part fails, manual input remains available.
+1. The visitor adds workload lines manually or submits a bounded plain-English description.
+2. `POST /api/intake` rate-limits an IP, atomically reserves a conservative maximum amount of daily AI spend when Supabase is configured, makes one timeout-bounded structured-output call, then validates the result with strict Zod schemas. The output returns to the editable form with inferred fields flagged. Any failure returns an error and leaves manual entry available.
+3. The browser calls `analyse` directly. The engine validates all rows, selects only models that meet the task tier and context constraints, quotes model alternatives, and chooses one mutually exclusive discount path. It never calls an LLM or accepts provider output as pricing data.
+4. Saving posts the validated lines to the server. The server reruns the engine rather than trusting browser totals, sends an allowlisted snapshot to the Supabase RPC, and returns a UUID URL.
+5. The public page reads only snapshots: model keys, volumes, task/quality codes, recommendation, and derived monetary figures. Email, company, raw input, and workload names never enter the public snapshot.
 
-The engine should validate workload lines, choose eligible models using sourced task-specific tiers and context limits, reprice the selected configuration, and compare compatible discounts without double counting. The current draft engine is not yet verified against those requirements. Rates and rules need versioned snapshots so saved reports remain interpretable after price changes. Public snapshots must allowlist only models, volumes, and derived results; raw descriptions and lead details remain private.
+## Stack rationale
 
-## Security and operating limits
+- **Next.js 16 + React 19:** server routes, dynamic metadata/image generation, and an interactive client component in one deployable application.
+- **TypeScript + Zod:** types make model/rate data explicit; runtime schemas protect form input and model-generated JSON.
+- **Local CSS:** a small custom interface is lighter and easier to audit than a dashboard template.
+- **Supabase Postgres:** its migration encodes schema validation, deny-by-default RLS, IP limits, and atomic daily budget reservation close to the data.
+- **Resend HTTP API:** no client library or secret exposure is required for a single transactional summary email.
 
-The existing migration proposes private rate windows, row-level security, and an atomic UTC daily budget reservation capped at 5,000,000 microdollars ($5). It has not been applied or tested. Before enabling AI, a route must reserve a conservative maximum for each attempt, fail closed when storage is unavailable, bound request bytes and response tokens, avoid retries without a new reservation, and never refund ambiguous timeouts. Trusted proxy IP handling, retention, and abuse tests are still required. Credentials stay server-side.
+## Bounded cost and latency
 
-## Scaling to 10,000 reports per day
+The only paid AI route rejects descriptions over 5,000 characters, limits an IP to five attempts per hour, reserves 25,000 microdollars per attempt from a $5 UTC-day budget, caps output at 2,000 tokens, and cancels the network call after 12 seconds. It does not retry ambiguous failures or refund a reservation that might have reached the provider. With Supabase unavailable, production should fail closed; the current in-memory limiter is only a safe local-development fallback. Lead submission is also bounded to five/IP/hour. The deterministic engine has no network dependency.
 
-Keep the deterministic engine stateless, cache versioned catalogue data, index report IDs and time-based cleanup queries, and load-test database connections and atomic budget contention. A queue with idempotent delivery can decouple email and report generation; instrument latency, failures, and reservation usage before adding infrastructure. Database backups, retention, and regional data policies require explicit decisions before launch.
+## Scaling to 10,000 reports/day
+
+Cache the immutable, dated catalogue per deployment and keep the engine stateless. Move report persistence and public reads behind indexed `report_id` queries; add a short-lived edge cache for public report pages and Open Graph images. Put email delivery in an idempotent queue with a delivery status rather than executing it inline. Partition or routinely clean rate-limit windows and AI-usage data, add observability for reservation rejection, provider latency, schema failures, and report creation, then load test concurrent budget reservations. Before serving multiple regions, decide data residency, retention, backup, and secret rotation policy.
