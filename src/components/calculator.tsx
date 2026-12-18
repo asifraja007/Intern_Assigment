@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronDown, Clipboard, LoaderCircle, Minus, Plus, RotateCcw, Sparkles, WandSparkles } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Clipboard, Clock3, DatabaseZap, LoaderCircle, Minus, Plus, RotateCcw, Sparkles, Target, WandSparkles } from 'lucide-react'
 import { analyse, tiers, type Report } from '@/lib/engine'
 import { type Workload, quality } from '@/lib/engine/workload'
 import { count as formatNumber, money as formatUsd } from '@/lib/format'
@@ -42,19 +42,38 @@ function NumberField({ label, value, onChange, note }: { label: string; value: n
 
 function WorkloadEditor({ line, index, inferred, onChange, onRemove }: { line: EditableLine; index: number; inferred?: string[]; onChange: (change: Partial<EditableLine>) => void; onRemove: () => void }) {
   const inferredField = (name: string) => inferred?.includes(name) ? <em className="inferred">Inferred</em> : null
+  const activeModel = models.find((model) => model.id === line.model)
   return <fieldset className="workload-card">
     <legend>Workload {index + 1}</legend>
-    <div className="workload-toolbar"><span>{line.name || 'Untitled workload'}</span><button className="icon-button" type="button" aria-label={`Remove workload ${index + 1}`} onClick={onRemove}><Minus size={16} /></button></div>
-    <div className="field-grid">
-      <label className="field wide"><span>Name {inferredField('name')}</span><input value={line.name} maxLength={70} onChange={(event) => onChange({ name: event.target.value })} /></label>
-      <label className="field"><span>Current model {inferredField('model')}</span><select value={line.model} onChange={(event) => onChange({ model: event.target.value })}><ModelOptions /></select><ChevronDown aria-hidden="true" size={15} /></label>
-      <NumberField label="Requests / month" value={line.requests} onChange={(requests) => onChange({ requests })} />
-      <NumberField label="Input tokens / request" value={line.input} onChange={(input) => onChange({ input })} />
-      <NumberField label="Output tokens / request" value={line.output} onChange={(output) => onChange({ output })} />
-      <label className="field"><span>Task type {inferredField('task')}</span><select value={line.task} onChange={(event) => onChange({ task: event.target.value as Workload['task'] })}>{tasks.map((task) => <option key={task}>{task}</option>)}</select><ChevronDown aria-hidden="true" size={15} /></label>
-      <label className="field"><span>Quality bar {inferredField('quality')}</span><select value={line.quality} onChange={(event) => onChange({ quality: event.target.value as Workload['quality'] })}>{quality.map((value) => <option key={value}>{value}</option>)}</select><ChevronDown aria-hidden="true" size={15} /></label>
-      <NumberField label="Repeated input prefix" value={line.prefix} note="Percent" onChange={(prefix) => onChange({ prefix: Math.min(100, prefix) })} />
-      <NumberField label="Can wait up to 24h" value={line.delay} note="Percent" onChange={(delay) => onChange({ delay: Math.min(100, delay) })} />
+    <header className="workload-toolbar">
+      <div className="workload-identity"><span className="workload-number">{String(index + 1).padStart(2, '0')}</span><div><span className="workload-kicker">ACTIVE WORKLOAD</span><b>{line.name || 'Untitled workload'}</b><small>{activeModel?.provider ?? 'Model'} · live cost estimate</small></div></div>
+      <button className="icon-button" type="button" aria-label={`Remove workload ${index + 1}`} onClick={onRemove}><Minus size={16} /></button>
+    </header>
+    <div className="input-zones">
+      <section className="input-zone core-zone">
+        <div className="zone-title"><span><DatabaseZap size={15} /></span><div><b>Workload setup</b><small>Model and monthly volume</small></div></div>
+        <div className="field-grid core-fields">
+          <label className="field wide"><span>Workload name {inferredField('name')}</span><input value={line.name} maxLength={70} onChange={(event) => onChange({ name: event.target.value })} /></label>
+          <label className="field"><span>Current model {inferredField('model')}</span><select value={line.model} onChange={(event) => onChange({ model: event.target.value })}><ModelOptions /></select><ChevronDown aria-hidden="true" size={15} /></label>
+          <NumberField label="Monthly requests" value={line.requests} onChange={(requests) => onChange({ requests })} />
+        </div>
+      </section>
+      <section className="input-zone">
+        <div className="zone-title"><span><Sparkles size={15} /></span><div><b>Request volume</b><small>Average tokens and reusable input</small></div></div>
+        <div className="field-grid triple-fields">
+          <NumberField label="Input tokens / request" value={line.input} onChange={(input) => onChange({ input })} />
+          <NumberField label="Output tokens / request" value={line.output} onChange={(output) => onChange({ output })} />
+          <NumberField label="Cacheable input prefix" value={line.prefix} note="% of input tokens" onChange={(prefix) => onChange({ prefix: Math.min(100, prefix) })} />
+        </div>
+      </section>
+      <section className="input-zone">
+        <div className="zone-title"><span><Target size={15} /></span><div><b>Quality and timing</b><small>Task fit and batch flexibility</small></div></div>
+        <div className="field-grid triple-fields">
+          <label className="field"><span>Task type {inferredField('task')}</span><select value={line.task} onChange={(event) => onChange({ task: event.target.value as Workload['task'] })}>{tasks.map((task) => <option key={task}>{task}</option>)}</select><ChevronDown aria-hidden="true" size={15} /></label>
+          <label className="field"><span>Quality bar {inferredField('quality')}</span><select value={line.quality} onChange={(event) => onChange({ quality: event.target.value as Workload['quality'] })}>{quality.map((value) => <option key={value}>{value}</option>)}</select><ChevronDown aria-hidden="true" size={15} /></label>
+          <NumberField label="Can wait up to 24h" value={line.delay} note="% of monthly requests" onChange={(delay) => onChange({ delay: Math.min(100, delay) })} />
+        </div>
+      </section>
     </div>
   </fieldset>
 }
@@ -155,10 +174,12 @@ export default function Calculator() {
     <nav className="topbar" aria-label="Main navigation"><a className="brand" href="#top"><span className="brand-mark"><span /></span><span>TokenTrim <em>AI</em></span></a><div className="nav-links"><a href="#calculator">Calculator</a><a href="#sources">Sources</a><a href="#faq">FAQ</a></div><a className="nav-cta" href="#calculator">Calculate savings <ArrowRight size={15} /></a></nav>
     <section className="app-hero" id="top"><div><span className="eyebrow"><Sparkles size={13} /> LLM cost intelligence</span><h1>Spend less on AI.<br /><span>Keep what works.</span></h1><p>Compare real token-price levers before you switch a model. No account needed to see the estimate.</p><a className="button button-primary" href="#calculator">Analyse my workload <ArrowRight size={17} /></a><div className="trust-row"><Check size={15} /> Deterministic math <Check size={15} /> Transparent assumptions <Check size={15} /> No email before results</div></div><div className="hero-proof"><span className="proof-label">HOW IT WORKS</span><ol><li><b>Describe your stack</b><span>Manually, or in plain English.</span></li><li><b>Check the assumptions</b><span>Edit every token and quality estimate.</span></li><li><b>Share a defensible plan</b><span>Compare exclusive savings paths.</span></li></ol><div className="proof-stat"><span>Illustrative annual opportunity</span><b>$17,200</b><em>Using prices, not promises</em></div></div></section>
     <section className="provider-strip" aria-label="Supported providers"><p>Models from</p><div>{providers.map((provider) => <span key={provider}>{provider}</span>)}</div></section>
-    <section className="calculator-section" id="calculator" aria-labelledby="calculator-heading"><div className="section-header"><div><span className="eyebrow">01 — DEFINE THE WORKLOAD</span><h2 id="calculator-heading">Start with the numbers you know.</h2><p>Use the form for precise control, or turn a plain-English description into an editable draft. Fields marked Inferred are never final until you review them.</p></div><button className="text-button" type="button" onClick={reset}><RotateCcw size={15} /> Reset sample</button></div>
-      <form className="intake-panel" onSubmit={extract}><div><span className="intake-icon"><WandSparkles size={18} /></span><div><b>Describe your workload</b><p>Optional AI-assisted intake. It never calculates money.</p></div></div><textarea value={description} maxLength={5_000} onChange={(event) => setDescription(event.target.value)} placeholder="We run 40k support conversations a month, have a long repeated system prompt, and batch ticket tagging overnight." /><button className="button button-soft" type="submit" disabled={intakeState.loading || description.trim().length < 20}>{intakeState.loading ? <LoaderCircle className="spin" size={16} /> : <WandSparkles size={16} />}{intakeState.loading ? 'Extracting…' : 'Extract draft'}</button>{intakeState.message && <p className={intakeState.message.startsWith('Draft') ? 'form-message success' : 'form-message error'} role="status">{intakeState.message}</p>}</form>
+    <section className="calculator-section" id="calculator" aria-labelledby="calculator-heading"><div className="section-header"><div><span className="eyebrow">01 — DEFINE THE WORKLOAD</span><h2 id="calculator-heading">Your cost model, made precise.</h2><p>Build each workload with the numbers you trust. Use the AI assistant for a faster first draft, then review every inferred field before the math runs.</p></div><button className="text-button" type="button" onClick={reset}><RotateCcw size={15} /> Restore sample</button></div>
+      <div className="calculator-surface"><div className="surface-status"><span><i /> Live calculator</span><span>{lines.length} workload {lines.length === 1 ? 'line' : 'lines'} · saved on this device</span></div>
+      <form className="intake-panel" onSubmit={extract}><div><span className="intake-icon"><WandSparkles size={18} /></span><div><b>Start with plain English</b><p>Optional AI assistant · fields remain fully editable</p></div></div><textarea value={description} maxLength={5_000} onChange={(event) => setDescription(event.target.value)} placeholder="We run 40k support conversations a month, have a long repeated system prompt, and batch ticket tagging overnight." /><button className="button button-soft" type="submit" disabled={intakeState.loading || description.trim().length < 20}>{intakeState.loading ? <LoaderCircle className="spin" size={16} /> : <WandSparkles size={16} />}{intakeState.loading ? 'Extracting…' : 'Create draft'}</button>{intakeState.message && <p className={intakeState.message.startsWith('Draft') ? 'form-message success' : 'form-message error'} role="status">{intakeState.message}</p>}</form>
+      <div className="manual-divider"><span>or configure manually</span></div>
       <div className="workloads">{lines.map((line, index) => <WorkloadEditor key={line.key} line={line} index={index} inferred={inferred[line.key]} onChange={(change) => updateLine(line.key, change)} onRemove={() => setLines((current) => current.length === 1 ? current : current.filter((entry) => entry.key !== line.key))} />)}</div>
-      <div className="calculator-actions"><button className="add-line" type="button" onClick={() => setLines((current) => [...current, blankLine()])}><Plus size={16} /> Add workload line</button><label className="commitment-toggle"><input type="checkbox" checked={commitment} onChange={(event) => setCommitment(event.target.checked)} /><span /><div><b>Model Meterline capacity</b><small>Show a fictional, mutually exclusive 20% list-price commitment option.</small></div></label></div>
+      <div className="calculator-actions"><button className="add-line" type="button" onClick={() => setLines((current) => [...current, blankLine()])}><Plus size={16} /> Add another workload</button><label className="commitment-toggle"><input type="checkbox" checked={commitment} onChange={(event) => setCommitment(event.target.checked)} /><span /><div><b>Model Meterline capacity</b><small>Explore a fictional, mutually exclusive 20% list-price commitment option.</small></div></label></div></div>
     </section>
     {report ? <Results report={report} lines={lines} onSave={saveReport} saveState={saveState} /> : <p className="form-message error">Check the model and token limits in each workload line to calculate a result.</p>}
     <section className="lead-section" id="lead"><div><span className="eyebrow">SAVE OR SHARE</span><h2>Keep this decision close.</h2><p>Saving a report is optional. Public reports exclude your email, company, and workload names.</p></div>{reportId ? <form onSubmit={submitLead} className="lead-form"><label>Email<input name="email" type="email" required placeholder="you@company.com" /></label><label>Company <small>optional</small><input name="company" maxLength={120} /></label><label>Role <small>optional</small><input name="jobRole" maxLength={100} /></label><label>Monthly spend <small>optional</small><select name="spendBand"><option value="">Select a range</option><option>Under $50</option><option>$50–$500</option><option>$500–$2k</option><option>$2k–$10k</option><option>$10k+</option></select></label><button className="button button-primary">Email my report <ArrowRight size={16} /></button>{leadState && <p className="form-message success">{leadState}</p>}</form> : <div className="lead-placeholder"><Clipboard size={21} /><p>Save the calculation above to create a private email form and a shareable public report.</p></div>}</section>
