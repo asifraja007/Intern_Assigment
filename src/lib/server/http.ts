@@ -38,9 +38,26 @@ export async function readJson(request: Request, maxBytes = 64 * 1024): Promise<
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
     throw new HttpError(413, 'The submitted data is too large.')
   }
-  const text = await request.text()
-  if (new TextEncoder().encode(text).byteLength > maxBytes) {
-    throw new HttpError(413, 'The submitted data is too large.')
+  const reader = request.body?.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+  if (reader) {
+    try {
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        size += value.byteLength
+        if (size > maxBytes) {
+          await reader.cancel()
+          throw new HttpError(413, 'The submitted data is too large.')
+        }
+        text += decoder.decode(value, { stream: true })
+      }
+      text += decoder.decode()
+    } finally {
+      reader.releaseLock()
+    }
   }
   try {
     return JSON.parse(text) as unknown

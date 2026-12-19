@@ -12,6 +12,15 @@ Run all tests with `npm test`. Static checks are `npm run lint`, `npm run typech
 | `tests/engine.test.ts` | Zero volume | Returns zero percent rather than dividing by zero. |
 | `tests/engine.test.ts` | Negative values | Rejects invalid requests/tokens. |
 | `tests/engine.test.ts` | Routing alternative | Keeps routing separate from selected savings and preserves reconciliation. |
+| `tests/engine.test.ts` | Long-context threshold | Switches to the published long-context rates only above the threshold. |
+| `tests/engine.test.ts` | Cache minimum | Does not claim caching below the provider minimum reusable prefix. |
+| `tests/engine.test.ts` | Unsupported batch | Does not invent a batch reduction for models without a published batch rate. |
+| `tests/engine.test.ts` | Integer/model validation | Rejects unknown models and decimal token/request values. |
+| `tests/engine.test.ts` | Context/output validation | Rejects total-context and maximum-output overflows. |
+| `tests/engine.test.ts` | Non-increasing selection | Does not select an eligible plan above the current list baseline. |
+| `tests/engine.test.ts` | Zero-token finite math | Keeps all totals finite for zero-token input/output workloads. |
+| `tests/engine.test.ts` | Batch fraction | Applies a batch reduction only to the delayed fraction. |
+| `tests/engine.test.ts` | Annual projection | Calculates annual saving as twelve times monthly saving. |
 | `tests/auth.test.ts` | Account request validation | Normalizes names/email and rejects unsafe password lengths and unexpected fields. |
 | `tests/auth.test.ts` | Same-origin enforcement | Rejects cross-origin account mutations before database access. |
 | `tests/auth.test.ts` | Protected workloads | Returns 401 for anonymous workload requests. |
@@ -19,8 +28,13 @@ Run all tests with `npm test`. Static checks are `npm run lint`, `npm run typech
 | `tests/intake.test.ts` | Unknown model | Rejects a model ID not in the controlled catalogue. |
 | `tests/intake.test.ts` | Context overflow | Rejects model output outside selected context limits. |
 | `tests/intake.test.ts` | Extra property | Rejects output with unexpected fields rather than quietly trusting it. |
-| `tests/auth.integration.test.ts` | Mongo-backed account flow | With a real `MONGODB_URI` in `backend/.env`, tests registration, duplicate/invalid registration, password login, logout cookie clearing, protected APIs, workload create/retrieve/edit/delete, history, and cross-user isolation. |
+| `tests/intake.test.ts` | Missing-field disclosure | Requires any field marked missing to be visibly inferred too. |
+| `tests/intake.test.ts` | Responses parsing | Extracts text from either supported structured Responses API result shape. |
+| `tests/intake.test.ts` | Missing provider JSON | Fails closed when a response has no structured text. |
+| `tests/auth.integration.test.ts` | Mongo-backed account flow | With an explicit isolated `MONGODB_INTEGRATION_TEST_URI`, tests registration, duplicate/invalid registration, password login, logout cookie clearing, protected APIs, workload create/retrieve/edit/delete, history, and cross-user isolation. |
+| `tests/e2e/calculator.spec.ts` | Anonymous multi-workload flow | Calculates without an account, adds a workload, and retains a browser-local edit after reload. |
+| `tests/e2e/calculator.spec.ts` | AI failure fallback | Simulates an unavailable intake endpoint and verifies that the manual calculator remains visible. |
 
-The always-runnable unit suite contains 17 tests across three files. Browser-level testing still needs to exercise the configured Supabase/Resend deployment and capture accessible mobile evidence before submission.
+The always-runnable suite currently has 30 passing tests across the engine, auth, and intake validation files. The optional MongoDB integration test is skipped unless an explicit isolated test URI is configured; it does not use `backend/.env`'s normal application URI.
 
-The MongoDB integration suite is skipped when `MONGODB_URI` is empty. A skipped suite is not evidence that database operations passed; configure a reachable test database before claiming the integration checks as verified.
+The Playwright suite covers desktop and mobile projects in CI. It was not run locally in this environment because the browser-automation host is unavailable. Browser-level report persistence, configured email, and visual/Lighthouse evidence still need a reachable MongoDB environment, a configured Resend test sender, and local browser checks. A skipped database integration suite is not evidence that database operations passed.

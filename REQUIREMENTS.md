@@ -1,71 +1,51 @@
-# Submission audit
-Unchecked means both implementation and verification pending unless evidence is recorded. Check only after verification.
+# Assignment requirement audit
 
-## Current evidence and known gaps
-- Requirements and roadmap are drafted in this file and `DEVELOPMENT_PLAN.md`. Release date is unknown, so the deadline and six genuine development days are not yet established.
-- Landing page, draft catalogue, prototype cost engine and an unexecuted SQL migration exist. `npm run lint`, `npm run typecheck` and the production build have succeeded locally. The engine and catalogue are not ready to serve results: task tiers and some limits are preliminary, provider caching rules are incomplete, and real database behavior is untested.
-- `tests/engine.test.ts` provides initial engine coverage. The required AI validation tests and end-to-end checks remain missing.
-- Repository has no commits. Five distinct genuine commit days and six factual daily entries are mandatory. Interviews, screenshots, a real video, public deployment, public repository, Lighthouse measurements and the final submission are pending. Do not fabricate evidence or publish without authorization.
+Audit updated on 2026-12-19 from the supplied textual brief. The referenced Credex PDF was not available in the workspace or attachments, so this checklist does not claim PDF-specific verification.
 
-## Acceptance
-- [ ] All six MVP features work end to end.
-- [ ] At least six providers are supported.
-- [ ] Model pricing is current and officially sourced.
-- [ ] Multiple workloads work.
-- [ ] Form state persists after refresh.
-- [ ] AI intake works with schema validation.
-- [ ] Manual fallback works without AI.
-- [ ] Cost calculations are deterministic.
-- [ ] Savings are not double-counted.
-- [ ] Quality tiers are supported by sources.
-- [ ] Results dashboard works on mobile and desktop.
-- [ ] Database storage works.
-- [ ] Transactional email works.
-- [ ] Rate limiting works.
-- [ ] Daily AI spending cannot exceed $5.
-- [ ] Public report URLs work.
-- [ ] Public reports contain no private lead information.
-- [ ] Dynamic Open Graph images work.
-- [ ] At least eight required automated tests pass.
-- [ ] GitHub Actions checks are green.
-- [ ] Production build succeeds.
-- [ ] Required Lighthouse scores are achieved.
-- [ ] All mandatory documentation files exist.
-- [ ] Documentation word counts are satisfied.
-- [ ] Three genuine customer conversations are documented.
-- [ ] Six honest build-log entries exist.
-- [ ] Meaningful commits exist on at least five distinct days.
-- [ ] README contains three real screenshots.
-- [ ] Demo video link works.
-- [ ] Public GitHub repository is accessible.
-- [ ] Live deployed application is accessible.
-- [ ] No secrets are committed.
-- [ ] Google Form submission materials are ready.
+## Completed and verified locally
 
+- [x] Anonymous manual multi-workload calculation, browser persistence, and deterministic TypeScript cost engine.
+- [x] Six provider catalogues, model/context validation, quality tiers, long-context rates, exclusive cache/batch/commitment paths, routing as a separate alternative, and savings reconciliation.
+- [x] JWT/bcrypt account routes, HTTP-only same-site session cookie, same-origin write checks, workload ownership filters, and private calculation history routes.
+- [x] Strict request schemas and byte-bounded JSON parsing for server writes.
+- [x] AI intake validation and response parsing have unit coverage; unknown model IDs and context overflow are rejected.
+- [x] MongoDB Mongoose models are present for `User`, `Workload`, `CalculationHistory`, `Report`, `Lead`, `PriceAlert`, `ConsultationRequest`, `AIUsage`, `DailyAIBudget`, and `RateLimit`, with timestamps and relevant index definitions.
+- [x] GitHub Actions workflow running install, lint, typecheck, tests, and build.
+- [x] `npm run lint`, `npm run typecheck`, and `npm test`: 30 passing tests; one isolated MongoDB integration test is correctly skipped without an explicit test database URI.
 
-## Detailed gates
-- [ ] Free cold visit → manual or AI input → instant results before email without login → save → share.
-- [ ] OpenAI, Anthropic, Gemini, Mistral, DeepSeek and hosted open weights, flagship/middle/smallest where available. Document gaps.
-- [ ] Named lines with add/delete/clone/reset/sample/edit, provider/model, monthly requests, input/output tokens, six task types, three quality thresholds, prefix and delay sliders with numeric entry. Validate ranges and model compatibility.
-- [ ] JSON extraction marks supplied/inferred/missing fields. Require editable confirmation before math. Test invalid JSON/schema, injection, timeout and disabled API.
-- [ ] Independent TypeScript engine compares per-task quality and context, input/output per million, cache write/read eligibility and hits, batch eligible fraction, justified easy routing split and fictional 20% commitment on list.
-- [ ] Reprice after switch, compare exclusive paths, reconcile incremental chart with current minus optimal. Test zero spend.
-- [ ] Display current, optimal, monthly and annual savings and percent. Each line shows change, costs, reason, assumptions and top three with tier, price and trade-offs. Include accessible comparisons, contribution, workload and projection charts.
-- [ ] Above $1,000 monthly offer consultation. Below $50 or efficient offer price alerts. All users can edit, save, email and share.
-- [ ] Email required only for lead submission. Optional company, role and spend band. Real storage, deduplication, delivery errors, transactional summary and link.
-- [ ] Bound bodies, tokens and latency. Persistent IP limits on leads and AI. Atomic UTC daily worst-case reservation before calls, fail closed. Document failures.
-- [ ] Random public URL, snapshot volumes/models/results only, no free text or lead fields. Test invalid IDs, dynamic savings preview, X tags and copy/share.
-- [ ] Original responsive accessible UI, keyboard, light/dark, reduced motion, loading and errors. No builders/templates/private dependencies. Mobile deployed Lighthouse ≥85 performance, ≥90 accessibility and best practices.
-- [ ] README.md intro 2–3 sentences, 3+ screenshots, video/live links, setup/env/deploy and five Decisions.
-- [ ] ARCHITECTURE.md diagram, flow, stack rationale, bounded latency/cost and 10k reports/day.
-- [ ] BUILD_LOG.md six exact daily entries including genuine zero days. Compare git log dates against release window.
-- [ ] RETRO.md five 150–400 word answers covering bug, reversal, broken prompt, AI use/error and five reasoned self-ratings.
-- [ ] TESTS.md each file, purpose, expectation and command. ≥8 passing including ≥5 engine with overlap and ≥2 AI validation. Target 20+.
-- [ ] .github/workflows/ci.yml on main pushes and PRs runs install, lint, typecheck, tests and build. Latest green.
-- [ ] PRICING_SOURCES.md exact dated official rows including cache and batch. MODEL_TIERS.md evidence per task/model and judgment. PROMPTS.md full prompts/schema, examples, rationale and failures.
-- [ ] GTM.md 300–700 words on persona, trigger/search, communities, organic 100 in 30 days, exclusive channel and week-one targets.
-- [ ] UNIT_ECONOMICS.md 300–700 words on contract, margin, CAC/channel, funnel, break-even and $1M ARR in 18 months.
-- [ ] CUSTOMER_CONVERSATIONS.md three real 10–15 min interviews, 150–300 words each with identity/role/stage/spend, three quotes, surprise and change.
-- [ ] LANDING_COPY.md headline ≤10 words, subhead ≤25, CTA, labelled mock proof and five FAQs including storage and accuracy.
-- [ ] METRICS.md 200–500 words on North Star, three drivers, first instrumentation and pivot threshold.
-- [ ] Verify public repository and deployment anonymously before one authorised Google Form response. Missing items, fake interviews or late delivery risk rejection.
+## Implemented but unverified
+
+- [ ] MongoDB indexes, public report writes/reads, persistent rate limiting, and atomic AI budget reservations against a reachable Atlas database. The configured URI currently receives an Atlas authentication failure, so no user records were touched.
+- [ ] OpenAI structured-output intake against a configured API key. Provider parsing is unit-tested but no paid request was made.
+- [ ] Resend acceptance/delivery against a verified sender; the application stores an honest `not_configured` or `failed` status instead of claiming delivery.
+- [ ] AI draft review and confirmation UI, persistent MongoDB rate limits and atomic daily budget protection, public report privacy and sharing, consultation requests, and delivery status end-to-end.
+- [ ] Dynamic public OG rendering and report metadata against a running local server.
+- [ ] Account/workload/history integration against an explicitly isolated disposable MongoDB database.
+
+## Partially completed
+
+- [~] Premium UI: polished responsive calculator, results, loading/errors, dark mode, and review state exist. Searchable model selection, provider logos, collapsible cards, sliders, toast system, and skeleton loaders are not complete.
+- [~] Lead capture: persistence, deduplication, rate limiting, consultation, alert preference storage, and delivery status exist in code. Queue-backed email retries, automated price monitoring and alert delivery, and a delivery webhook are not implemented.
+- [~] Automated testing: 30 meaningful unit tests and one isolated integration suite exist. Route-level report/lead/budget mocks and Playwright end-to-end coverage are still missing.
+- [~] Documentation: mandatory documents and CI exist, with MongoDB/runtime docs updated. Final screenshots, live deployment evidence, assignment PDF comparison, and personal reflection evidence remain pending.
+
+## Requires external configuration
+
+- [ ] `MONGODB_URI`: correct Atlas database credentials and network access; the current configured credentials were rejected by Atlas.
+- [ ] `OPENAI_API_KEY`: enables live AI workload extraction.
+- [ ] `RESEND_API_KEY` and `RESEND_FROM_EMAIL`: enables transactional report email.
+- [ ] `NEXT_PUBLIC_APP_URL`: required for deployed absolute report links and metadata.
+- [ ] `MONGODB_INTEGRATION_TEST_URI`: disposable isolated database only, for the optional destructive integration test.
+
+## Requires genuine human input or evidence
+
+- [ ] The assignment PDF and any PDF-only acceptance criteria.
+- [ ] Customer interviews/conversation notes, personal retrospective reflections, recorded demo, public deployment, and authorised submission.
+- [ ] Real Lighthouse run, visual inspection/screenshots at 360/390/768/1024/1440px, and any live benchmark or email-delivery claim.
+- [ ] Live pricing and model availability recheck immediately before deployment; provider catalogues are dated snapshots.
+
+## Safety notes
+
+- Existing MongoDB credentials and records were not edited or deleted.
+- The historic `supabase/migrations` directory remains in place as reference but no runtime route imports Supabase.
+- A public report never includes a workload name, raw intake description, email address, company, job role, user ID, or authentication data.

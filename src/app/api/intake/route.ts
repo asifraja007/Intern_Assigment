@@ -1,73 +1,81 @@
-import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { intakeJsonSchema, intakeSystemPrompt, validateIntake } from '@/lib/intake'
-import { clientIp, hashIp, reserveMemoryBudget, takeMemoryRateLimit } from '@/lib/server/rate-limit'
-import { supabaseConfig, supabaseRequest } from '@/lib/server/supabase'
+import { extractStructuredOutput, intakeJsonSchema, intakeSystemPrompt, validateIntake } from '@/lib/intake'
+import { assertSameOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
+import { AIUsageModel } from '@/lib/server/models/ai-usage'
+import { clientIp, hashIp, reserveDailyAIBudget, takePersistentRateLimit } from '@/lib/server/rate-limit'
 
 const requestSchema = z.strictObject({ description: z.string().trim().min(20).max(5_000) })
-const MAX_ATTEMPT_MICROUSD = 25_000
+const MAX_OUTPUT_TOKENS = 2_000
+const MAX_BODY_BYTES = 24 * 1024
+const intakePricing = {
+  'gpt-6-luna': { inputMicrousdPerMillion: 100_000, outputMicrousdPerMillion: 500_000 },
+} as const
 
-async function reserveAttempt(request: Request, attemptId: string) {
-  const ip = clientIp(request)
-  const config = supabaseConfig()
-  if (!config && process.env.NODE_ENV === 'production') return false
-  if (!config && !takeMemoryRateLimit(`intake:${ip}`, 5, 60 * 60 * 1_000)) return false
-
-  // The SQL RPC serializes the daily budget for deployed instances. Local
-  // development deliberately uses the same $5 ceiling in memory.
-  if (config) {
-    const ipHash = await hashIp(ip)
-    const response = await supabaseRequest('/rest/v1/rpc/reserve_ai_attempt', {
-      method: 'POST',
-      body: JSON.stringify({ p_ip_hash: ipHash, p_attempt_id: attemptId, p_max_microusd: MAX_ATTEMPT_MICROUSD }),
-    })
-    return response.json() as Promise<boolean>
-  }
-  return reserveMemoryBudget(MAX_ATTEMPT_MICROUSD)
+function configuredModel() {
+  const model = process.env.INTAKE_MODEL?.trim() || 'gpt-6-luna'
+  if (!(model in intakePricing)) throw new HttpError(503, 'AI intake model pricing is not configured. Use the manual calculator.')
+  return model as keyof typeof intakePricing
 }
 
-export async function POST(request: Request) {
+function worstCaseMicrousd(payload: string, model: keyof typeof intakePricing) {
+  // Count the complete serialized request, including prompt and schema, at one
+  // token per UTF-8 byte plus framing overhead; this intentionally overestimates.
+  const inputTokens = new TextEncoder().encode(payload).byteLength + 2_000
+  const prices = intakePricing[model]
+  return Math.ceil((inputTokens * prices.inputMicrousdPerMillion + MAX_OUTPUT_TOKENS * prices.outputMicrousdPerMillion) / 1_000_000)
+}
+
+export const POST = withApiErrors(async (request) => {
+  assertSameOrigin(request)
+  const body = requestSchema.parse(await readJson(request, MAX_BODY_BYTES))
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) throw new HttpError(503, 'AI intake is unavailable in this deployment. You can use the manual calculator.')
+
+  const ipHash = await hashIp(clientIp(request))
+  if (!await takePersistentRateLimit('intake', ipHash, 5, 60 * 60 * 1_000)) {
+    throw new HttpError(429, 'AI intake is temporarily unavailable. Use the manual calculator.')
+  }
+  const model = configuredModel()
+  const attemptId = crypto.randomUUID()
+  const providerPayload = JSON.stringify({
+    model,
+    input: [
+      { role: 'system', content: [{ type: 'input_text', text: intakeSystemPrompt() }] },
+      { role: 'user', content: [{ type: 'input_text', text: `<untrusted_workload_description>\n${body.description}\n</untrusted_workload_description>` }] },
+    ],
+    text: { format: { type: 'json_schema', ...intakeJsonSchema } },
+    max_output_tokens: MAX_OUTPUT_TOKENS,
+  })
+  const reservedMicrousd = worstCaseMicrousd(providerPayload, model)
   try {
-    const contentLength = Number(request.headers.get('content-length') ?? 0)
-    if (contentLength > 6_000) return NextResponse.json({ error: 'Description is too long.' }, { status: 413 })
-    const body = requestSchema.parse(await request.json())
-    const apiKey = process.env.OPENAI_API_KEY
-    if (!apiKey) {
-      return NextResponse.json({ error: 'AI intake is unavailable in this deployment. You can use the manual calculator.' }, { status: 503 })
+    if (!await reserveDailyAIBudget(reservedMicrousd)) {
+      throw new HttpError(429, 'AI intake has reached its daily safety limit. Use the manual calculator.')
     }
-    const attemptId = crypto.randomUUID()
-    if (!await reserveAttempt(request, attemptId)) {
-      return NextResponse.json({ error: 'AI intake is temporarily unavailable. Use the manual calculator.' }, { status: 429 })
-    }
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 12_000)
-    let response: Response
-    try {
-      response = await fetch('https://api.openai.com/v1/responses', {
-        method: 'POST',
-        signal: controller.signal,
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: process.env.INTAKE_MODEL ?? 'gpt-4.1-mini',
-          input: [
-            { role: 'system', content: [{ type: 'input_text', text: intakeSystemPrompt() }] },
-            { role: 'user', content: [{ type: 'input_text', text: body.description }] },
-          ],
-          text: { format: { type: 'json_schema', ...intakeJsonSchema } },
-          max_output_tokens: 2_000,
-        }),
-      })
-    } finally {
-      clearTimeout(timeout)
-    }
-    if (!response.ok) throw new Error('The intake provider did not return a usable response.')
-    const data = await response.json() as { output_text?: string }
-    const result = validateIntake(JSON.parse(data.output_text ?? ''))
-    return NextResponse.json(result)
+    await AIUsageModel.create({ attemptId, ipHash, model, reservedMicrousd, status: 'reserved' })
   } catch (error) {
-    const message = error instanceof z.ZodError
-      ? 'The extracted workload was incomplete. Please use the manual calculator.'
-      : 'AI intake could not complete. Please use the manual calculator.'
-    return NextResponse.json({ error: message }, { status: 422 })
+    if (error instanceof HttpError) throw error
+    throw new HttpError(503, 'AI intake safety storage is unavailable. Use the manual calculator.')
   }
-}
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 12_000)
+  try {
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: providerPayload,
+    })
+    if (!response.ok) throw new HttpError(502, 'The AI provider did not return a usable intake draft. Use the manual calculator.')
+    const parsed = validateIntake(JSON.parse(extractStructuredOutput(await response.json())))
+    await AIUsageModel.updateOne({ attemptId }, { $set: { status: 'succeeded' } })
+    return noStoreJson(parsed)
+  } catch (error) {
+    await AIUsageModel.updateOne({ attemptId }, { $set: { status: 'failed' } }).catch(() => undefined)
+    if (error instanceof HttpError) throw error
+    if (error instanceof DOMException && error.name === 'AbortError') throw new HttpError(504, 'AI intake timed out. Use the manual calculator.')
+    throw new HttpError(422, 'The extracted workload was incomplete. Please use the manual calculator.')
+  } finally {
+    clearTimeout(timeout)
+  }
+})

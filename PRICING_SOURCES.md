@@ -13,6 +13,7 @@ Official source: https://developers.openai.com/api/docs/pricing — checked 2026
 - GPT-6.3 Astra: input $8 / output $40; 30-minute cache write $10 / read $0.40; batch input $4 / output $20. Above 272K input: $16 / $60; cache write $20 / read $0.80; batch $8 / $30.
 - GPT-6.2 Sol: input $2 / output $10; cache write $2.50 / read $0.10; batch $1 / $5. Above 272K input: $4 / $15; cache write $5 / read $0.20; batch $2 / $7.50.
 - GPT-6 Luna: input $0.10 / output $0.50; cache write $0.125 / read $0.01; batch $0.05 / $0.25. Above 272K input: $0.20 / $0.75; cache write $0.25 / read $0.02; batch $0.10 / $0.375.
+- GPT-6 Luna is the optional structured-output intake model and a calculator recommendation: input $0.10 / output $0.50. Its conservative maximum-request reservation uses these standard rates. The model page records Responses API and structured-output support; if the configured intake model changes, its pricing must be added to the reservation map before it can run.
 
 ## Anthropic
 

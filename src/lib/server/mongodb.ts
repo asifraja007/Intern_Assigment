@@ -4,6 +4,13 @@ import { HttpError } from './http'
 import { CalculationHistory } from './models/calculation-history'
 import { User } from './models/user'
 import { WorkloadModel } from './models/workload'
+import { ReportModel } from './models/report'
+import { LeadModel } from './models/lead'
+import { ConsultationRequestModel } from './models/consultation-request'
+import { PriceAlertModel } from './models/price-alert'
+import { AIUsageModel } from './models/ai-usage'
+import { DailyAIBudgetModel } from './models/daily-ai-budget'
+import { RateLimitModel } from './models/rate-limit'
 
 type MongoGlobals = typeof globalThis & {
   mongoConnection?: Promise<typeof mongoose>
@@ -33,14 +40,27 @@ export async function connectToMongo() {
   if (!uri) {
     throw new HttpError(503, 'MongoDB is not configured. Add your Atlas URI to backend/.env.')
   }
-  if (mongoose.connection.readyState === 1) return mongoose
   if (!globalMongo.mongoConnection) {
-    globalMongo.mongoConnection = mongoose.connect(uri, { dbName: 'model_meterline' })
+    const connection = mongoose.connection.readyState === 1
+      ? Promise.resolve(mongoose)
+      : mongoose.connect(uri, {
+        dbName: 'model_meterline',
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 10_000,
+      })
+    globalMongo.mongoConnection = connection
       .then(async (connection) => {
         await Promise.all([
           User.createIndexes(),
           WorkloadModel.createIndexes(),
           CalculationHistory.createIndexes(),
+          ReportModel.createIndexes(),
+          LeadModel.createIndexes(),
+          ConsultationRequestModel.createIndexes(),
+          PriceAlertModel.createIndexes(),
+          AIUsageModel.createIndexes(),
+          DailyAIBudgetModel.createIndexes(),
+          RateLimitModel.createIndexes(),
         ])
         console.info('[mongodb] Connected to model_meterline; required indexes are ready.')
         return connection

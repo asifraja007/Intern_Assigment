@@ -17,7 +17,11 @@ import { CalculationHistory } from '../src/lib/server/models/calculation-history
 dotenv.config({ path: resolve(process.cwd(), 'backend/.env') })
 process.env.JWT_SECRET ||= randomBytes(64).toString('base64url')
 
-const mongoConfigured = Boolean(process.env.MONGODB_URI?.trim())
+// Never point automated tests at the application's normal database. An
+// integration run requires an explicitly supplied isolated test URI.
+const integrationUri = process.env.MONGODB_INTEGRATION_TEST_URI?.trim()
+if (integrationUri) process.env.MONGODB_URI = integrationUri
+const mongoConfigured = Boolean(integrationUri)
 const origin = 'http://localhost:5000'
 
 function request(path: string, method: string, body?: unknown, cookie?: string) {

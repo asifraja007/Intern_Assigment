@@ -1,6 +1,10 @@
+import type { Metadata } from 'next'
 import "./globals.css";
 import { AuthProvider } from '@/components/auth-provider'
-export const metadata = {
+const appOrigin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ?? 'http://localhost:5000'
+
+export const metadata: Metadata = {
+ metadataBase: new URL(appOrigin),
  title:"TokenTrim AI | LLM cost calculator",
  description:"Estimate monthly API costs and compare model prices without an account.",
  openGraph: {

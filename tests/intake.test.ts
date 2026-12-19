@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateIntake } from '../src/lib/intake'
+import { extractStructuredOutput, validateIntake } from '../src/lib/intake'
 
 const validLine = {
   name: 'Support routing',
@@ -12,6 +12,7 @@ const validLine = {
   prefix: 40,
   delay: 25,
   inferred: ['input', 'output'],
+  missing: [],
 }
 
 describe('AI intake validation', () => {
@@ -29,5 +30,18 @@ describe('AI intake validation', () => {
 
   it('rejects extra properties instead of quietly trusting provider output', () => {
     expect(() => validateIntake({ lines: [{ ...validLine, surprise: 'untrusted value' }] })).toThrow()
+  })
+
+  it('rejects missing markers that are not also disclosed as inferred', () => {
+    expect(() => validateIntake({ lines: [{ ...validLine, missing: ['requests'] }] })).toThrow()
+  })
+
+  it('reads structured text from either supported Responses API shape', () => {
+    expect(extractStructuredOutput({ output_text: '{"lines":[]}' })).toBe('{"lines":[]}')
+    expect(extractStructuredOutput({ output: [{ content: [{ type: 'output_text', text: '{"lines":[]}' }] }] })).toBe('{"lines":[]}')
+  })
+
+  it('fails closed when the provider omits structured output text', () => {
+    expect(() => extractStructuredOutput({ output: [{ content: [] }] })).toThrow()
   })
 })
