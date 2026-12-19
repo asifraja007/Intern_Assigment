@@ -4,6 +4,23 @@ async function waitForPersistenceReady(page: Page) {
   await expect.poll(() => page.evaluate(() => Boolean(window.localStorage.getItem('tokentrim-workloads-v1')))).toBe(true)
 }
 
+test('guest storage initializes even when the session check finishes first', async ({ page }) => {
+  await page.route('**/api/auth/me', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ user: null }),
+  }))
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (callback) => window.setTimeout(() => callback(performance.now()), 200)
+    window.cancelAnimationFrame = (handle) => window.clearTimeout(handle)
+  })
+  await page.goto('/')
+  await waitForPersistenceReady(page)
+  await page.getByLabel('Workload name').fill('Delayed storage initialization')
+  await page.reload()
+  await expect(page.getByLabel('Workload name')).toHaveValue('Delayed storage initialization')
+})
+
 test('anonymous visitor calculates multiple workloads and persists an edit', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /Spend less on AI/i })).toBeVisible()

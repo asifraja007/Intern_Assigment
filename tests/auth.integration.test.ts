@@ -23,9 +23,10 @@ const integrationUri = process.env.MONGODB_INTEGRATION_TEST_URI?.trim()
 if (integrationUri) process.env.MONGODB_URI = integrationUri
 const mongoConfigured = Boolean(integrationUri)
 const origin = 'http://localhost:5000'
+const testIp = `2001:db8::${randomBytes(2).toString('hex')}:${randomBytes(2).toString('hex')}`
 
 function request(path: string, method: string, body?: unknown, cookie?: string) {
-  const headers = new Headers({ origin, 'sec-fetch-site': 'same-origin' })
+  const headers = new Headers({ origin, 'sec-fetch-site': 'same-origin', 'x-forwarded-for': testIp })
   if (body !== undefined) headers.set('content-type', 'application/json')
   if (cookie) headers.set('cookie', cookie)
   return new Request(`${origin}${path}`, {
@@ -74,7 +75,7 @@ describe.skipIf(!mongoConfigured)('MongoDB-backed account and workload routes', 
       expect(registered.user.email).toBe(firstEmail)
       expect(registered.passwordHash).toBeUndefined()
       expect(registration.headers.get('set-cookie')).toContain('HttpOnly')
-      expect(registration.headers.get('set-cookie')).toContain('SameSite=Lax')
+      expect(registration.headers.get('set-cookie')).toMatch(/(?:^|;\s*)SameSite=Lax(?:;|$)/i)
       const firstCookie = sessionCookie(registration)
 
       const duplicate = await register(request('/api/auth/register', 'POST', {
@@ -128,7 +129,7 @@ describe.skipIf(!mongoConfigured)('MongoDB-backed account and workload routes', 
       expect(secondRegistration.status).toBe(201)
       const secondCookie = sessionCookie(secondRegistration)
 
-      const isolatedList = await getWorkloads(request('/api/workloads', 'GET', secondCookie))
+      const isolatedList = await getWorkloads(request('/api/workloads', 'GET', undefined, secondCookie))
       expect(isolatedList.status).toBe(200)
       expect((await isolatedList.json() as { workloads: unknown[] }).workloads).toHaveLength(0)
       expect((await updateWorkload(request(`/api/workloads/${workloadId}`, 'PATCH', { line: validLine }, secondCookie))).status).toBe(404)
@@ -147,7 +148,7 @@ describe.skipIf(!mongoConfigured)('MongoDB-backed account and workload routes', 
 
       const deleted = await deleteWorkload(request(`/api/workloads/${workloadId}`, 'DELETE', undefined, firstLoginCookie))
       expect(deleted.status).toBe(200)
-      expect((await getWorkloads(request('/api/workloads', 'GET', firstLoginCookie)).then((response) => response.json()) as { workloads: unknown[] }).workloads).toHaveLength(0)
+      expect((await getWorkloads(request('/api/workloads', 'GET', undefined, firstLoginCookie)).then((response) => response.json()) as { workloads: unknown[] }).workloads).toHaveLength(0)
 
       const signedOut = await logout(request('/api/auth/logout', 'POST', {}, firstLoginCookie))
       expect(signedOut.status).toBe(200)

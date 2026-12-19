@@ -138,7 +138,7 @@ export default function Calculator() {
   const [consultationState, setConsultationState] = useState<{ message: string; error?: boolean } | null>(null)
   const [priceAlertState, setPriceAlertState] = useState<{ message: string; error?: boolean } | null>(null)
   const [reviewPending, setReviewPending] = useState(false)
-  const storageReady = useRef(false)
+  const [storageReady, setStorageReady] = useState(false)
   const guestLines = useRef<EditableLine[]>([])
   const initialLines = useRef(lines)
   const previousUserId = useRef<string | null>(null)
@@ -150,30 +150,34 @@ export default function Calculator() {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY)
       frame = window.requestAnimationFrame(() => {
-        if (saved) {
-          const parsed = JSON.parse(saved) as EditableLine[]
-          guestLines.current = parsed
-          if (!auth.user) setLines(parsed)
-        } else {
+        try {
+          if (saved) {
+            const parsed = JSON.parse(saved) as EditableLine[]
+            guestLines.current = parsed
+            if (!auth.user) setLines(parsed)
+          } else {
+            guestLines.current = initialLines.current
+          }
+        } catch {
           guestLines.current = initialLines.current
         }
-        storageReady.current = true
+        setStorageReady(true)
       })
     } catch {
       guestLines.current = initialLines.current
-      storageReady.current = true
+      frame = window.requestAnimationFrame(() => setStorageReady(true))
     }
     return () => window.cancelAnimationFrame(frame)
   }, [auth.user])
   useEffect(() => {
-    if (!storageReady.current || reviewPending || !['guest', 'error'].includes(auth.status)) return
+    if (!storageReady || reviewPending || !['guest', 'error'].includes(auth.status)) return
     if (skipNextGuestPersist.current) {
       skipNextGuestPersist.current = false
       return
     }
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
     guestLines.current = lines
-  }, [lines, auth.status, reviewPending])
+  }, [lines, auth.status, reviewPending, storageReady])
 
   useEffect(() => {
     if (auth.user) {
