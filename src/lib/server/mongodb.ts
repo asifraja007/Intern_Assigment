@@ -1,0 +1,56 @@
+import 'server-only'
+import mongoose from 'mongoose'
+import { HttpError } from './http'
+import { CalculationHistory } from './models/calculation-history'
+import { User } from './models/user'
+import { WorkloadModel } from './models/workload'
+
+type MongoGlobals = typeof globalThis & {
+  mongoConnection?: Promise<typeof mongoose>
+}
+
+const globalMongo = globalThis as MongoGlobals
+
+export function connectionFailure(error: unknown) {
+  const name = error instanceof Error ? error.name : ''
+  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
+  const codeName = typeof error === 'object' && error !== null && 'codeName' in error ? error.codeName : undefined
+  const details = error instanceof Error ? error.message : ''
+  if (name === 'MongoParseError') return 'MongoDB URI is invalid. Check the MONGODB_URI value in backend/.env.'
+  if (
+    code === 18
+    || codeName === 'AuthenticationFailed'
+    || /bad auth|authentication failed|authentication error|invalid credentials?/i.test(details)
+  ) {
+    return 'MongoDB authentication failed. Check the database user credentials in Atlas.'
+  }
+  if (name === 'MongooseServerSelectionError') return 'Could not reach MongoDB. Check Atlas network access and the connection URI.'
+  return 'MongoDB is unavailable. Check the backend configuration and try again.'
+}
+
+export async function connectToMongo() {
+  const uri = process.env.MONGODB_URI?.trim()
+  if (!uri) {
+    throw new HttpError(503, 'MongoDB is not configured. Add your Atlas URI to backend/.env.')
+  }
+  if (mongoose.connection.readyState === 1) return mongoose
+  if (!globalMongo.mongoConnection) {
+    globalMongo.mongoConnection = mongoose.connect(uri, { dbName: 'model_meterline' })
+      .then(async (connection) => {
+        await Promise.all([
+          User.createIndexes(),
+          WorkloadModel.createIndexes(),
+          CalculationHistory.createIndexes(),
+        ])
+        console.info('[mongodb] Connected to model_meterline; required indexes are ready.')
+        return connection
+      })
+      .catch((error: unknown) => {
+        globalMongo.mongoConnection = undefined
+        const message = connectionFailure(error)
+        console.error(`[mongodb] ${message}`)
+        throw new HttpError(503, message)
+      })
+  }
+  return globalMongo.mongoConnection
+}

@@ -2,6 +2,8 @@ node_modules/
 .next/
 .env*
 !.env.example
+!backend/.env.example
+backend/.env
 *.tsbuildinfo
 next-env.d.ts
 test-results/
