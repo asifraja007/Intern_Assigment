@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcryptjs'
-import { HttpError, assertSameOrigin, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
+import { HttpError, assertAllowedOrigin, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
 import { clientIp, hashIp, takePersistentRateLimit } from '@/lib/server/rate-limit'
 import { findPasswordUser, issueSession, loginSchema, sessionCookieOptions, userView, verifyPassword } from '@/lib/server/auth'
 
 const dummyHash = bcrypt.hash(randomUUID(), 12)
 
 export const POST = withApiErrors(async (request) => {
-  assertSameOrigin(request)
+  assertAllowedOrigin(request)
   if (!await takePersistentRateLimit('auth-login', await hashIp(clientIp(request)), 10, 15 * 60 * 1_000)) {
     throw new HttpError(429, 'Too many sign-in attempts. Try again later.')
   }

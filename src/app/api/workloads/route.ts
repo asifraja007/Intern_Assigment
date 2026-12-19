@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { lineSchema } from '@/lib/engine/workload'
-import { assertSameOrigin, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
+import { assertAllowedOrigin, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
 import { requireUser } from '@/lib/server/auth'
 import { connectToMongo } from '@/lib/server/mongodb'
 import { WorkloadModel } from '@/lib/server/models/workload'
@@ -16,7 +16,7 @@ export const GET = withApiErrors(async (request) => {
 })
 
 export const POST = withApiErrors(async (request) => {
-  assertSameOrigin(request)
+  assertAllowedOrigin(request)
   const user = await requireUser(request)
   const { line } = createSchema.parse(await readJson(request))
   await connectToMongo()

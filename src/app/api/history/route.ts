@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { analyse } from '@/lib/engine'
 import { workloadSchema } from '@/lib/engine/workload'
-import { assertSameOrigin, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
+import { assertAllowedOrigin, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
 import { requireUser } from '@/lib/server/auth'
 import { connectToMongo } from '@/lib/server/mongodb'
 import { CalculationHistory } from '@/lib/server/models/calculation-history'
@@ -29,7 +29,7 @@ export const GET = withApiErrors(async (request) => {
 })
 
 export const POST = withApiErrors(async (request) => {
-  assertSameOrigin(request)
+  assertAllowedOrigin(request)
   const user = await requireUser(request)
   const input = historyInputSchema.parse(await readJson(request, 128 * 1024))
   const report = analyse(input.lines, input.commitment ?? false)

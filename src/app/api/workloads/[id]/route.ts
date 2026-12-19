@@ -1,7 +1,7 @@
 import mongoose from 'mongoose'
 import { z } from 'zod'
 import { lineSchema } from '@/lib/engine/workload'
-import { assertSameOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
+import { assertAllowedOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
 import { requireUser } from '@/lib/server/auth'
 import { connectToMongo } from '@/lib/server/mongodb'
 import { WorkloadModel } from '@/lib/server/models/workload'
@@ -16,7 +16,7 @@ function routeId(request: Request) {
 }
 
 export const PATCH = withApiErrors(async (request) => {
-  assertSameOrigin(request)
+  assertAllowedOrigin(request)
   const user = await requireUser(request)
   const id = routeId(request)
   const { line } = updateSchema.parse(await readJson(request))
@@ -31,7 +31,7 @@ export const PATCH = withApiErrors(async (request) => {
 })
 
 export const DELETE = withApiErrors(async (request) => {
-  assertSameOrigin(request)
+  assertAllowedOrigin(request)
   const user = await requireUser(request)
   const id = routeId(request)
   await connectToMongo()

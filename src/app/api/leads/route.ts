@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { assertSameOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
+import { assertAllowedOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
 import { getReportRecord, isPublicReportId } from '@/lib/server/public-report'
 import { LeadModel } from '@/lib/server/models/lead'
 import { clientIp, hashIp, takePersistentRateLimit } from '@/lib/server/rate-limit'
@@ -23,7 +23,7 @@ function summaryEmail(input: { reportId: string; current: number; optimised: num
 }
 
 export const POST = withApiErrors(async (request) => {
-  assertSameOrigin(request)
+  assertAllowedOrigin(request)
   const ipHash = await hashIp(clientIp(request))
   if (!await takePersistentRateLimit('lead', ipHash, 5, 60 * 60 * 1_000)) {
     throw new HttpError(429, 'Too many attempts. Try again later.')

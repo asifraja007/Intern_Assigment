@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { assertSameOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
+import { assertAllowedOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
 import { getReportRecord, isPublicReportId } from '@/lib/server/public-report'
 import { PriceAlertModel } from '@/lib/server/models/price-alert'
 import { clientIp, hashIp, takePersistentRateLimit } from '@/lib/server/rate-limit'
@@ -11,7 +11,7 @@ const requestSchema = z.strictObject({
 })
 
 export const POST = withApiErrors(async (request) => {
-  assertSameOrigin(request)
+  assertAllowedOrigin(request)
   if (!await takePersistentRateLimit('price-alert', await hashIp(clientIp(request)), 5, 60 * 60 * 1_000)) {
     throw new HttpError(429, 'Too many attempts. Try again later.')
   }

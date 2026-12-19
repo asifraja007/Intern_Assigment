@@ -37,14 +37,14 @@ npm run build
 
 ## Accounts and MongoDB
 
-The existing Next.js App Router is also the backend: `/api/auth`, `/api/workloads`, `/api/history`, `/api/reports`, `/api/leads`, `/api/consultations`, and `/api/price-alerts` are same-origin route handlers. This keeps one server and one startup command instead of adding a second Express process. MongoDB is used for accounts, saved workloads, private calculation history, immutable public-report snapshots, leads, consultations, price alerts, persistent rate limits, and AI budget reservations.
+The existing Next.js App Router is also the backend: `/api/auth`, `/api/workloads`, `/api/history`, `/api/reports`, `/api/leads`, `/api/consultations`, and `/api/price-alerts` are route handlers. This keeps one server and one startup command instead of adding a second Express process. MongoDB is used for accounts, saved workloads, private calculation history, immutable public-report snapshots, leads, consultations, price alerts, persistent rate limits, and AI budget reservations.
 
 1. Copy your MongoDB Atlas connection URI from **Connect → Drivers**.
 2. Open `backend/.env` and paste the URI after `MONGODB_URI=`. The file is local and ignored by Git.
 3. Ensure your Atlas database user is allowed to connect from your IP address (or deployment network) in **Network Access**.
 4. Run `npm run dev`. The startup script generates and stores a random `JWT_SECRET` in `backend/.env` if it is blank, then starts the app. Mongoose uses `model_meterline` as the database name and creates its collections and indexes as needed.
 
-The template is [`backend/.env.example`](./backend/.env.example). No database credentials or connection URI are needed in frontend code. The session cookie is HTTP-only, same-site, and secure in production. API writes enforce same-origin requests; authentication, leads, consultations, alerts, and AI intake use MongoDB-backed IP rate limits. AI intake also reserves a conservative worst-case amount of the UTC daily $5 cap atomically before contacting the provider. Production starts require a configured `JWT_SECRET`; only local development auto-generates and persists one.
+The template is [`backend/.env.example`](./backend/.env.example). No database credentials or connection URI are needed in frontend code. The session cookie is HTTP-only, same-site, and secure in production. API writes permit the app origin and only the explicit CORS origins you configure; authentication, leads, consultations, alerts, and AI intake use MongoDB-backed IP rate limits. AI intake also reserves a conservative worst-case amount of the UTC daily $5 cap atomically before contacting the provider. Production starts require a configured `JWT_SECRET`; only local development auto-generates and persists one.
 
 MongoDB success and sanitized connection failures are logged in the terminal without printing credentials. If the URI is absent or invalid, account APIs return a setup/connection error rather than simulating a successful database response; guest calculation remains available.
 
@@ -65,6 +65,8 @@ The startup server reads `backend/.env` (see the account setup above). Use its e
 | `RESEND_API_KEY` | Transactional report email | Server-only. |
 | `RESEND_FROM_EMAIL` | Transactional report email | A verified sender. |
 | `NEXT_PUBLIC_APP_URL` | Email report links | Public deployed origin, no trailing slash. |
+| `CORS_ALLOWED_ORIGINS` | Cross-origin API access | Comma-separated exact frontend origins, including scheme and optional port. Do not use `*` because authenticated requests use credentials. |
+| `ALLOWED_DEV_ORIGINS` | Next.js development server | Comma-separated hostnames only (no scheme or port) for a tunnel or remote dev host. |
 | `MONGODB_INTEGRATION_TEST_URI` | Optional database integration test | Must point to an isolated disposable database; tests never use the normal application URI. |
 
 ## Decisions

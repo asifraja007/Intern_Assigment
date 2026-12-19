@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { extractStructuredOutput, intakeJsonSchema, intakeSystemPrompt, validateIntake } from '@/lib/intake'
-import { assertSameOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
+import { assertAllowedOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
 import { AIUsageModel } from '@/lib/server/models/ai-usage'
 import { clientIp, hashIp, reserveDailyAIBudget, takePersistentRateLimit } from '@/lib/server/rate-limit'
 
@@ -26,7 +26,7 @@ function worstCaseMicrousd(payload: string, model: keyof typeof intakePricing) {
 }
 
 export const POST = withApiErrors(async (request) => {
-  assertSameOrigin(request)
+  assertAllowedOrigin(request)
   const body = requestSchema.parse(await readJson(request, MAX_BODY_BYTES))
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) throw new HttpError(503, 'AI intake is unavailable in this deployment. You can use the manual calculator.')

@@ -1,11 +1,11 @@
 import { clientIp, hashIp, takePersistentRateLimit } from '@/lib/server/rate-limit'
-import { assertSameOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
+import { assertAllowedOrigin, HttpError, noStoreJson, readJson, withApiErrors } from '@/lib/server/http'
 import { connectToMongo } from '@/lib/server/mongodb'
 import { User } from '@/lib/server/models/user'
 import { hashPassword, issueSession, registerSchema, sessionCookieOptions, userView } from '@/lib/server/auth'
 
 export const POST = withApiErrors(async (request) => {
-  assertSameOrigin(request)
+  assertAllowedOrigin(request)
   if (!await takePersistentRateLimit('auth-register', await hashIp(clientIp(request)), 5, 60 * 60 * 1_000)) {
     throw new HttpError(429, 'Too many registration attempts. Try again later.')
   }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { isAllowedApiOrigin } from '@/lib/cors'
 
 export class HttpError extends Error {
   constructor(readonly status: number, message: string) {
@@ -66,18 +67,25 @@ export async function readJson(request: Request, maxBytes = 64 * 1024): Promise<
   }
 }
 
-export function assertSameOrigin(request: Request) {
+/**
+ * Allows same-origin browser writes and explicitly configured CORS origins.
+ * The browser's preflight is handled in `src/proxy.ts`; this check keeps direct
+ * requests and state-changing handlers subject to the same policy.
+ */
+export function assertAllowedOrigin(request: Request) {
   const origin = request.headers.get('origin')
   const site = request.headers.get('sec-fetch-site')
   if (origin) {
-    try {
-      if (new URL(origin).origin !== new URL(request.url).origin) {
-        throw new HttpError(403, 'Cross-origin requests are not allowed.')
-      }
-    } catch (error) {
-      if (error instanceof HttpError) throw error
+    // A VS Code tunnel can present a different origin to the local server.
+    // Only accept browser-confirmed same-origin requests in development.
+    if (process.env.NODE_ENV === 'development' && site === 'same-origin' &&
+      /^(?:https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.devtunnels\.ms|https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):5000)$/i.test(origin)) {
+      return
+    }
+    if (!isAllowedApiOrigin(origin, request.url)) {
       throw new HttpError(403, 'Cross-origin requests are not allowed.')
     }
+    return
   }
   if (site === 'cross-site') {
     throw new HttpError(403, 'Cross-origin requests are not allowed.')
