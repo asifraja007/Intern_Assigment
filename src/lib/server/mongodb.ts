@@ -23,7 +23,7 @@ export function connectionFailure(error: unknown) {
   const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
   const codeName = typeof error === 'object' && error !== null && 'codeName' in error ? error.codeName : undefined
   const details = error instanceof Error ? error.message : ''
-  if (name === 'MongoParseError') return 'MongoDB URI is invalid. Check the MONGODB_URI value in backend/.env.'
+  if (name === 'MongoParseError') return 'MongoDB URI is invalid. Check the MONGODB_URI value in the project environment.'
   if (
     code === 18
     || codeName === 'AuthenticationFailed'
@@ -35,10 +35,14 @@ export function connectionFailure(error: unknown) {
   return 'MongoDB is unavailable. Check the backend configuration and try again.'
 }
 
+export function mongoUri() {
+  return process.env.MONGODB_URI?.trim() || process.env.STORAGE_MONGODB_URI?.trim() || undefined
+}
+
 export async function connectToMongo() {
-  const uri = process.env.MONGODB_URI?.trim()
+  const uri = mongoUri()
   if (!uri) {
-    throw new HttpError(503, 'MongoDB is not configured. Add your Atlas URI to backend/.env.')
+    throw new HttpError(503, 'MongoDB is not configured. Set MONGODB_URI (or STORAGE_MONGODB_URI) in the project environment.')
   }
   if (!globalMongo.mongoConnection) {
     const connection = mongoose.connection.readyState === 1

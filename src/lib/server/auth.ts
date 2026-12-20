@@ -29,7 +29,7 @@ export function userView(user: { _id: Types.ObjectId; fullName: string; email: s
 }
 
 function jwtSecret() {
-  const secret = process.env.JWT_SECRET
+  const secret = process.env.JWT_SECRET?.trim() || process.env.JWT_SECRET_KEY?.trim()
   if (!secret || Buffer.byteLength(secret) < 32) {
     throw new HttpError(503, 'Authentication is not configured. Start the app with npm run dev to create a local secret.')
   }

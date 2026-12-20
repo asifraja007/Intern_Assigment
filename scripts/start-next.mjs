@@ -14,8 +14,29 @@ if (!existsSync(envPath)) {
 }
 chmodSync(envPath, 0o600)
 
-dotenv.config({ path: envPath })
 const command = process.argv[2] ?? 'dev'
+
+// Project-level env files (synced from Vercel) must load before the local
+// backend/.env template; dotenv never overrides, and an empty template value
+// would otherwise shadow the real value for the Next.js child process.
+const projectEnvFiles = command === 'dev'
+  ? ['.env.development.local', '.env.local', '.env.development']
+  : ['.env.production.local', '.env.local', '.env.production']
+for (const file of projectEnvFiles) {
+  const path = resolve(root, file)
+  if (existsSync(path)) dotenv.config({ path, quiet: true })
+}
+dotenv.config({ path: envPath, quiet: true })
+for (const [key, value] of Object.entries(process.env)) {
+  if (value === '') delete process.env[key]
+}
+
+if (!process.env.MONGODB_URI?.trim() && process.env.STORAGE_MONGODB_URI?.trim()) {
+  process.env.MONGODB_URI = process.env.STORAGE_MONGODB_URI.trim()
+}
+if (!process.env.JWT_SECRET?.trim() && process.env.JWT_SECRET_KEY?.trim()) {
+  process.env.JWT_SECRET = process.env.JWT_SECRET_KEY.trim()
+}
 const nextArgs = command === 'dev' ? ['dev'] : command === 'start' ? ['start'] : null
 if (!nextArgs) {
   console.error('[startup] Supported commands are: dev, start.')
@@ -45,7 +66,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
 }
 
 if (!process.env.MONGODB_URI?.trim()) {
-  console.warn('[mongodb] MONGODB_URI is empty. Add your Atlas URI to backend/.env to enable accounts and cloud data.')
+  console.warn('[mongodb] MONGODB_URI is empty. Set it in the project environment (or backend/.env) to enable accounts and cloud data.')
+} else {
+  console.info('[mongodb] Connection URI found; connecting on first database request.')
 }
 
 const require = createRequire(import.meta.url)
