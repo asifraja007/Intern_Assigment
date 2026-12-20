@@ -29,8 +29,10 @@ Run all tests with `npm test`. Static checks are `npm run lint`, `npm run typech
 | `tests/intake.test.ts` | Context overflow | Rejects model output outside selected context limits. |
 | `tests/intake.test.ts` | Extra property | Rejects output with unexpected fields rather than quietly trusting it. |
 | `tests/intake.test.ts` | Missing-field disclosure | Requires any field marked missing to be visibly inferred too. |
-| `tests/intake.test.ts` | Responses parsing | Extracts text from either supported structured Responses API result shape. |
+| `tests/intake.test.ts` | Groq response parsing | Extracts text from a mocked structured Groq Chat Completions response. |
 | `tests/intake.test.ts` | Missing provider JSON | Fails closed when a response has no structured text. |
+| `tests/intake-route.test.ts` | Groq request and fallbacks | Mocks Groq success, missing-key, rate-limit, and malformed-response paths; asserts the server-only endpoint, fixed model, strict schema, and manual fallbacks. |
+| `tests/leads-route.test.ts` | Resend report-email flow | Mocks missing configuration, provider acceptance, and rejection without sending real email; asserts server-only credentials, idempotency, and persisted status changes. |
 | `tests/auth.integration.test.ts` | Mongo-backed account flow | With an explicit isolated `MONGODB_INTEGRATION_TEST_URI`, tests registration, duplicate/invalid registration, password login, logout cookie clearing, protected APIs, workload create/retrieve/edit/delete, history, and cross-user isolation. |
 | `tests/e2e/calculator.spec.ts` | Anonymous multi-workload flow | Calculates without an account, adds a workload, and retains a browser-local edit after reload. |
 | `tests/e2e/calculator.spec.ts` | AI failure fallback | Simulates an unavailable intake endpoint and verifies that the manual calculator remains visible. |

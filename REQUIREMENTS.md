@@ -16,7 +16,7 @@ Audit updated on 2026-12-19 from the supplied textual brief. The referenced Cred
 ## Implemented but unverified
 
 - [ ] MongoDB indexes, public report writes/reads, persistent rate limiting, and atomic AI budget reservations against a reachable Atlas database. The configured URI currently receives an Atlas authentication failure, so no user records were touched.
-- [ ] OpenAI structured-output intake against a configured API key. Provider parsing is unit-tested but no paid request was made.
+- [ ] Groq structured-output intake against a configured API key. Provider parsing is unit-tested but no paid request was made.
 - [ ] Resend acceptance/delivery against a verified sender; the application stores an honest `not_configured` or `failed` status instead of claiming delivery.
 - [ ] AI draft review and confirmation UI, persistent MongoDB rate limits and atomic daily budget protection, public report privacy and sharing, consultation requests, and delivery status end-to-end.
 - [ ] Dynamic public OG rendering and report metadata against a running local server.
@@ -32,7 +32,7 @@ Audit updated on 2026-12-19 from the supplied textual brief. The referenced Cred
 ## Requires external configuration
 
 - [ ] `MONGODB_URI`: correct Atlas database credentials and network access; the current configured credentials were rejected by Atlas.
-- [ ] `OPENAI_API_KEY`: enables live AI workload extraction.
+- [ ] `GROQ_API_KEY`: enables live AI workload extraction.
 - [ ] `RESEND_API_KEY` and `RESEND_FROM_EMAIL`: enables transactional report email.
 - [ ] `NEXT_PUBLIC_APP_URL`: required for deployed absolute report links and metadata.
 - [ ] `MONGODB_INTEGRATION_TEST_URI`: disposable isolated database only, for the optional destructive integration test.

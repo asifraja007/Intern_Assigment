@@ -41,22 +41,13 @@ export function validateIntake(value: unknown): IntakeResult {
   return parsed
 }
 
-/** Extracts only text returned by the Responses API's structured-output shape. */
+/** Extracts only text returned by Groq's Chat Completions structured-output shape. */
 export function extractStructuredOutput(value: unknown): string {
   if (!value || typeof value !== 'object') throw new Error('The provider response was empty.')
-  const response = value as { output_text?: unknown; output?: unknown }
-  if (typeof response.output_text === 'string' && response.output_text.trim()) return response.output_text
-  if (Array.isArray(response.output)) {
-    for (const item of response.output) {
-      if (!item || typeof item !== 'object') continue
-      const content = (item as { content?: unknown }).content
-      if (!Array.isArray(content)) continue
-      for (const block of content) {
-        if (!block || typeof block !== 'object') continue
-        const text = (block as { text?: unknown; type?: unknown }).text
-        if (typeof text === 'string' && text.trim()) return text
-      }
-    }
+  const choices = (value as { choices?: unknown }).choices
+  if (Array.isArray(choices)) {
+    const content = (choices[0] as { message?: { content?: unknown } } | undefined)?.message?.content
+    if (typeof content === 'string' && content.trim()) return content
   }
   throw new Error('The provider did not return structured JSON text.')
 }

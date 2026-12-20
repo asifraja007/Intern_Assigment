@@ -36,12 +36,11 @@ describe('AI intake validation', () => {
     expect(() => validateIntake({ lines: [{ ...validLine, missing: ['requests'] }] })).toThrow()
   })
 
-  it('reads structured text from either supported Responses API shape', () => {
-    expect(extractStructuredOutput({ output_text: '{"lines":[]}' })).toBe('{"lines":[]}')
-    expect(extractStructuredOutput({ output: [{ content: [{ type: 'output_text', text: '{"lines":[]}' }] }] })).toBe('{"lines":[]}')
+  it('reads structured text from a mocked Groq Chat Completions response', () => {
+    expect(extractStructuredOutput({ choices: [{ message: { content: '{"lines":[]}' } }] })).toBe('{"lines":[]}')
   })
 
-  it('fails closed when the provider omits structured output text', () => {
-    expect(() => extractStructuredOutput({ output: [{ content: [] }] })).toThrow()
+  it('fails closed when the mocked Groq response omits structured output text', () => {
+    expect(() => extractStructuredOutput({ choices: [{ message: {} }] })).toThrow()
   })
 })

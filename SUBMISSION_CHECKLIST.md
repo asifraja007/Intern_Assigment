@@ -12,7 +12,7 @@
 
 - [ ] Correct Atlas credentials and network access; current local credentials were rejected by Atlas authentication.
 - [ ] Isolated `MONGODB_INTEGRATION_TEST_URI` integration test run.
-- [ ] OpenAI structured extraction run with an authorised test key.
+- [ ] Groq structured extraction run with an authorised test key.
 - [ ] Resend accepted/failure paths run with a verified sender and test recipient.
 - [ ] Public report, OG preview, copy/share, and privacy check on a deployed URL.
 - [ ] Mobile/tablet/desktop screenshots at 360, 390, 768, 1024, and 1440px inspected.

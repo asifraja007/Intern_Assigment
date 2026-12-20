@@ -17,7 +17,7 @@ Quality choices: Must stay frontier, Good enough is fine, Cheapest that works.
 Return only the requested JSON object.
 ```
 
-The user message is the submitted description wrapped in `<untrusted_workload_description>` tags, limited to 5,000 characters and 24 KiB of request JSON. The call asks for structured JSON (`text.format: json_schema`) with a maximum of 2,000 output tokens and a 12-second timeout. It uses OpenAI's Responses API and accepts only structured text in its documented output shape.
+The user message is the submitted description wrapped in `<untrusted_workload_description>` tags, limited to 5,000 characters and 24 KiB of request JSON. The server calls Groq Chat Completions with the fixed `openai/gpt-oss-20b` model, strict structured JSON (`response_format.json_schema`), a maximum of 2,000 completion tokens, and a 12-second timeout. It accepts only the first choice's `message.content` string.
 
 ## Output schema
 
@@ -39,4 +39,4 @@ If configuration is absent, MongoDB safety storage is unavailable, the provider 
 
 ## What changed during implementation
 
-An early free-form JSON idea would have accepted an unrecognised model ID or a token count larger than a model context window. The final version uses provider structured output plus a strict local schema and a second context-window check. Tests cover valid extraction, unknown model IDs, context overflow, unexpected properties, missing-field disclosure, and both structured Responses API text shapes.
+An early free-form JSON idea would have accepted an unrecognised model ID or a token count larger than a model context window. The final version uses provider structured output plus a strict local schema and a second context-window check. Tests cover valid extraction, unknown model IDs, context overflow, unexpected properties, missing-field disclosure, and mocked Groq Chat Completions output parsing.

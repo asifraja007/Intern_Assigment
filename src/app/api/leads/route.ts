@@ -49,8 +49,8 @@ export const POST = withApiErrors(async (request) => {
     throw error
   }
 
-  const resendKey = process.env.RESEND_API_KEY
-  const from = process.env.RESEND_FROM_EMAIL
+  const resendKey = process.env.RESEND_API_KEY?.trim()
+  const from = process.env.RESEND_FROM_EMAIL?.trim()
   if (!resendKey || !from) {
     await LeadModel.updateOne({ _id: lead._id }, { $set: { deliveryStatus: 'not_configured' } })
     return noStoreJson({ saved: true, emailStatus: 'not_configured', message: 'Your report request was saved, but transactional email is not configured.' }, { status: 202 })

@@ -11,7 +11,7 @@ Set these in the deployment host’s encrypted environment-variable settings, ne
 
 Set these for the associated functionality:
 
-- `OPENAI_API_KEY` and optional `INTAKE_MODEL=gpt-6-luna` for AI-assisted extraction.
+- `GROQ_API_KEY` for AI-assisted extraction. The server fixes the model to `openai/gpt-oss-20b`; do not add this key to a `NEXT_PUBLIC_` variable.
 - `RESEND_API_KEY` and `RESEND_FROM_EMAIL` for transactional report delivery.
 - `NEXT_PUBLIC_APP_URL` to the final canonical `https://` origin for absolute metadata and email links.
 
